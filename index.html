@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Recetas</title>
+<title>Chup Chup</title>
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icono-192.png" sizes="192x192" type="image/png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Recetas">
+<meta name="apple-mobile-web-app-title" content="Chup Chup">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f1eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12100e" media="(prefers-color-scheme: dark)">
@@ -41,7 +42,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 .app{max-width:1120px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:10px;margin:4px 2px 18px}
-.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;color:#fff}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--acc);display:block;object-fit:cover}
 .logo svg{width:22px;height:22px}
 .top b{font-size:19px;font-weight:800;letter-spacing:-.01em}
 h1{font-size:clamp(28px,6vw,40px);line-height:1.08;letter-spacing:-.025em;margin:0 0 6px;font-weight:800}
@@ -262,8 +263,8 @@ li.sub::before{display:none!important}
 
 <div class="app">
   <div class="top">
-    <span class="logo"><svg class="i"><use href="#i-olla"/></svg></span>
-    <b>Recetas</b>
+    <img class="logo" src="icono-192.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'logo'}))">
+    <b>Chup Chup</b>
   </div>
 
   <!-- ============ MIS RECETAS ============ -->
@@ -436,8 +437,8 @@ li.sub::before{display:none!important}
 <div id="timers"></div>
 
 <nav id="nav" aria-label="Secciones">
-  <a href="#mis" data-v="mis"><svg class="i"><use href="#i-libro"/></svg><span class="t">Mis recetas</span></a>
   <a href="#nueva" data-v="nueva"><svg class="i"><use href="#i-mas"/></svg><span class="t">Nueva</span></a>
+  <a href="#mis" data-v="mis"><svg class="i"><use href="#i-libro"/></svg><span class="t">Mis recetas</span></a>
   <a href="#compra" data-v="compra"><svg class="i"><use href="#i-carro"/></svg><span class="t">Compra</span><span class="badge" id="compraBadge" hidden></span></a>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
