@@ -1336,7 +1336,8 @@ async function hacerPdf() {
   return doc.output('blob');
 }
 const nombrePdf = t => (textoPdf(t).replace(/[\\/:*?"<>|]+/g, '').slice(0, 60).trim() || 'Receta') + '.pdf';
-const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const esMovil = esIOS || /Android/i.test(navigator.userAgent);
 let pdfFichero = null, pdfUrl = '';
 const puedeCompartirPdf = () => { try { return !!(pdfFichero && navigator.canShare && navigator.canShare({ files: [pdfFichero] })); } catch { return false; } };
 // En el iPhone (sobre todo en Chrome) a veces no se puede ni compartir el archivo ni descargarlo:
@@ -1350,6 +1351,8 @@ function mostrarPdfListo(nota) {
   if (hay) $('btnPdfAbrir').href = pdfUrl;
   $('pdfListo').querySelector('b').textContent = hay ? 'Tu PDF está listo' : 'No se pudo crear el PDF';
   $('pdfNota').textContent = nota || (hay ? '«Abrir el PDF» lo muestra en otra pestaña: desde ahí, botón de compartir → Guardar en Archivos, WhatsApp o Imprimir.' : '');
+  $('btnPdfAbrir').className = esIOS ? 'btn-p' : 'btn'; $('btnPdfCompartir').className = esIOS ? 'btn' : 'btn-p';
+  if (esIOS) $('btnPdfAbrir').after($('btnPdfCompartir'));
   $('pdfListo').hidden = false;
 }
 async function compartirPdf() {
@@ -1369,13 +1372,29 @@ $('btnPdf').onclick = async () => {
   const nombre = (R && R.titulo) || 'Receta';
   if (esApp) { window.Nativo.imprimir(nombre); return; }
   $('btnPdf').disabled = true; aviso('Preparando el PDF…');
+  // iPhone: el PDF se abre para verlo. La pestaña se abre ya, en el mismo toque (si no, Safari la bloquea),
+  // y cuando el PDF está hecho se carga en ella.
+  let ventana = null;
+  if (esIOS) {
+    try {
+      ventana = window.open('', '_blank');
+      if (ventana) { ventana.document.title = 'Chup Chup'; ventana.document.body.innerHTML = '<p style="font:600 20px -apple-system,system-ui,sans-serif;padding:32px;color:#6e665e">Preparando el PDF…</p>'; }
+    } catch { ventana = null; }
+  }
   try {
     pdfFichero = null;
     pdfFichero = new File([await hacerPdf()], nombrePdf(nombre), { type: 'application/pdf' });
-    if (!esMovil) bajarPdf();
+    if (ventana && !ventana.closed) {
+      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+      pdfUrl = URL.createObjectURL(pdfFichero);
+      ventana.location.href = pdfUrl;
+    }
+    else if (!esMovil) bajarPdf();
+    else if (esIOS) mostrarPdfListo();
     else if (puedeCompartirPdf()) await compartirPdf();
     else mostrarPdfListo();
   } catch (e) {
+    try { ventana && ventana.close(); } catch { }
     if (esMovil) mostrarPdfListo('Error: ' + (e.message || e) + '. Prueba «Imprimir o guardar como PDF».');
     else { aviso('No se pudo crear el PDF (' + e.message + '). Se abre imprimir.'); imprimirReceta(); }
   } finally { $('btnPdf').disabled = false; }
