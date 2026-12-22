@@ -319,6 +319,7 @@ li.sub::before{display:none!important}
         <button class="btn" id="btnElegir">2 · Ya lo tengo: elegir el vídeo</button>
       </div>
       <p class="ayuda">En cobalt pega el enlace (ya va copiado) y pulsa descargar. Vuelve aquí y pulsa el paso 2: en iPhone el vídeo estará en <i>Archivos → Descargas</i>; si lo guardaste desde TikTok o YouTube, en Fotos. Lo demás se hace solo.</p>
+      <p class="ayuda"><b>¿cobalt no deja?</b> (pasa a menudo con YouTube) Graba la pantalla mientras se reproduce el vídeo con sonido: en iPhone, <i>Centro de control → Grabar pantalla</i>; en Android, <i>ajustes rápidos → Grabar pantalla</i>. Luego elige esa grabación en el paso 2.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn-g" id="btnVerParcial">Ver lo que hay de la receta</button>
         <button class="btn-g" id="btnSinVideo">Seguir sin vídeo</button>
@@ -550,8 +551,10 @@ function descDeYouTube(html) {
   let out = '';
   (function rec(o) {
     if (out || !o || typeof o !== 'object') return;
-    const b = o.expandableVideoDescriptionBodyRenderer;
-    const t = b && (b.descriptionBodyText || b.attributedDescriptionBodyText);
+    // YouTube usa dos formatos según la petición: el clásico y richTextListViewModel
+    const b = o.expandableVideoDescriptionBodyRenderer, v = o.richTextListViewModel;
+    const t = b ? (b.descriptionBodyText || b.attributedDescriptionBodyText)
+      : v && /description/i.test(v.expandStateEntityKey || '') ? (v.expandedAttributedString || v.collapsedAttributedString) : null;
     if (t) { out = t.runs ? t.runs.map(r => r.text).join('') : (t.content || ''); if (out) return; }
     for (const k in o) rec(o[k]);
   })(datos);
@@ -785,8 +788,13 @@ function leerDescripcion(desc) {
   r.titulo = limpiarItem(intro.split(/\n|(?<=[.!?])\s/)[0] || '').slice(0, 90);
   if (mI) {
     const bloque = desc.slice(iI + mI[0].length, iP > iI ? iP : desc.length);
+    // Sin encabezado de preparación, los pasos numerados («1. Bate los huevos…») van detrás de los ingredientes
+    let enPasos = false;
     for (let t of bloque.split(/\n|•|·|▪|;|[\p{Extended_Pictographic}\uFE0F]+|\s-\s/u)) {
       t = t.trim(); if (!t) continue;
+      const numerado = /^(paso\s*)?\d{1,2}\s*[.)]\s+\S|^[\u2460-\u24FF\u2776-\u2793]/iu.test(t);
+      if (!mP && numerado && t.length >= 20 && norm(t).split(' ').length >= 4) enPasos = true;
+      if (enPasos) { if (numerado) r.pasos.push(t); continue; }
       if (/:$/.test(t) && t.length <= 40) { r.ingr.push('§' + t); continue; }
       (/^(\(|nota\b)/i.test(t) ? [t] : t.split(/,\s+(?=\d)|(?<=\p{L})\s(?=\d+([.,]\d+)?\s?\p{L})/u)).filter(x => x && !/^[.,]?\d*$/.test(x)).forEach(x => r.ingr.push(x));
     }
