@@ -643,7 +643,7 @@ const RX_UNIDAD = /(\d+([.,/]\d+)?\s?(g|gr|grs|gramos?|kg|kilos?|ml|cl|dl|l|litr
 const RX_CANTIDAD = /^(\d|½|¼|¾|⅓|un |una |unos |unas |medio |media )/;
 const RX_HDR_ING = /^\s*(ingredientes?|ingredients)\b\s*:?\s*(.*)$/i;
 const RX_HDR_PASOS = /^\s*(preparaci[oó]n|elaboraci[oó]n|pasos|instrucciones|modo de preparaci[oó]n|procedimiento|steps|method|directions)\b\s*:?\s*(.*)$/i;
-const RX_ALUCINA = /(amara\.org|subt[ií]tulos (realizados|por)|suscr[ií]b|gracias por ver|thanks for watching|s[ií]gueme|me sigues|dale (al|un) (like|coraz)|le das al coraz|link en (la )?bio|c[oó]digo de descuento|gracias por tu apoyo|me cuentas|contame|gu[aá]rda(te|la)? (esta |la )?receta|con cariño|compart[eií][a-záéíóúñ]* (con|esta)|enlace en (la )?bio|s[ií]guen(os|me)|comenta (c[oó]mo|qu[eé])|thanks to|cr[eé]ditos|credits|cu[eé]ntame|d[eé]jame (en los |un )?coment|let me know|thank you|thanks for)/i;
+const RX_ALUCINA = /(amara\.org|subt[ií]tulos (realizados|por)|suscr[ií]b|gracias por ver|thanks for watching|s[ií]gueme|me sigues|dale (al|un) (like|coraz)|le das al coraz|link en (la )?bio|c[oó]digo de descuento|gracias por tu apoyo|me cuentas|contame|gu[aá]rda(te|la)? (esta |la )?receta|con cariño|compart[eií][a-záéíóúñ]* (con|esta)|enlace en (la )?bio|paso a paso en el v[ií]deo|receta completa en|te ha gustado|si tienes alguna duda|dejar(me)? un comentario|s[ií]guen(os|me)|comenta (c[oó]mo|qu[eé])|thanks to|cr[eé]ditos|credits|cu[eé]ntame|d[eé]jame (en los |un )?coment|let me know|thank you|thanks for)/i;
 
 function esIngrediente(t) {
   const n = norm(t), palabras = n.split(' ').length;
@@ -651,10 +651,10 @@ function esIngrediente(t) {
 }
 const esPaso = t => t.length >= 12 && norm(t).split(' ').length >= 3;
 function limpiarItem(t, paso) {
-  t = t.replace(/\p{Extended_Pictographic}|\uFE0F/gu, ' ').replace(/^[\s\-–—•*·▪✓✔>|_~=►▸▹▻➤➔➜→⇒◆◇●○■□♦◦]+/, '');
+  t = t.replace(/\p{Extended_Pictographic}|\uFE0F/gu, ' ').replace(/^[\s\-–—•*·▪✓✔>|_~=.►▸▹▻➤➔➜→⇒◆◇●○■□♦◦]+/, '');
   t = t.replace(/^[\s\u2460-\u24FF\u2776-\u2793]+/u, '').replace(/\*\*|__/g, '');
   if (paso) t = t.replace(/^(paso\s*)?\d{1,2}\s*[.)\-:º°]\s*/i, '');
-  t = t.replace(/\s+/g, ' ').trim();
+  t = t.replace(/\s+/g, ' ').replace(/(\s+[-–—.])+\s*$/, '').trim();
   return t ? t[0].toUpperCase() + t.slice(1) : '';
 }
 function añadir(lista, t, paso, exacto) {
@@ -776,26 +776,36 @@ async function escuchar(file) {
 const RX_D_ING = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s•·▪►*]*(ingredientes?|ingredients|vas a necesitar|necesitar[aá]s)(?:[ \t]+[^\n:.]{1,30}(?=:|\n))?\s*[:.]?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d•\-])/iu;
 // «ARROZ ROJO – INGREDIENTES:»: palabras delante, pero la línea acaba en «ingredientes:»
 // a media línea: «…ASÍ 🔥 Ingredientes: 2 pechugas», «con 3 ingredientes. ✅ 100 ml…», «Ingredientes 8 Piezas…»
-const RX_D_ING3 = /(?<!\p{L})(ingredientes?|ingredients|vas a necesitar|necesitar[aá]s)\b(?:\s*:|\s*\.?\s*(?=[\d½¼¾•✅✨▪►*-]|\p{Extended_Pictographic}))/iu;
-const RX_D_PASOS2 = /(?<!\p{L})(?<!tiempo de )(modo de prepara(?:r|ci[oó]n)|preparaci[oó]n|elaboraci[oó]n|procedimiento|instrucciones|pasos|hornea(?:r|do)?)\s*:/iu;
+const RX_D_ING3 = /(?<!\p{L})(ingredientes?|ingredients|vas a necesitar|necesitar[aá]s)\b\]?(?:\s+(?:para|for|\()[^:\n\p{Extended_Pictographic}]{1,25}(?=[:\p{Extended_Pictographic}]))?(?:\s*:|\s*\.?\s*(?=[\d½¼¾•✅✨▪►*-]|\p{Extended_Pictographic}))/iu;
+const RX_D_PASOS2 = /(?<!\p{L})(?<!tiempo de )(modo de prepara(?:r|ci[oó]n)|(?:receta )?paso a paso|preparaci[oó]n|elaboraci[oó]n|procedimiento|instrucciones|pasos|method|hornea(?:r|do)?)\s*(?::|(?=1[.)]\s))/iu;
+// en mayúsculas no hace falta «:» («…y sal PREPARACIÓN 🥕Pica toda la verdura…»)
+const RX_D_PASOS3 = /(?<!\p{L})(MODO DE PREPARACI[OÓ]N|PREPARACI[OÓ]N|ELABORACI[OÓ]N|PROCEDIMIENTO|PASO A PASO|METHOD)(?!\p{L})/u;
 const RX_D_ING2 = /(?:^|\n)[^\n]{0,45}?\b(ingredientes?|ingredients)\s*:[ \t]*(?=\n)/iu;
 const RX_D_PASOS = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s•·▪►*]*(preparaci[oó]n|elaboraci[oó]n|paso a paso|pasos|instrucciones|modo de preparaci[oó]n|procedimiento|steps|method|directions)(?:[ \t]+[^\n:.]{1,30}(?=:|\n))?\s*[:.]?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d\u2460-\u24FF\u2776-\u2793•\-])/iu;
 // verbos de cocina: un párrafo sin ellos es charla, no un paso
 const RX_COCINA = /\b(añad|agreg|mezcl|cort|pic[ao]|horne|cocin|hierv|herv|fr[ií]e|fre[ií]r|salte|bat[ei]|lav[ae]|pon|coloc|calient|retir|sirv|serv|dej|incorpor|vier|verter|remuev|remov|tritur|lic[uú]|amas|escurr|cuec|coc[eé]|pel[ae]|rall|unt|reserv|ech|precalient|tost|dor[ae]|sofr|pinch|exprim|salpiment|tap[ae]|enfr[ií]|refriger|congel|espolvore|decor|rellen|form[ae]|estir|enroll|marin|machac|aplast|hornee|bañ|gratin|unir?|une|integr|templ|cubr|monta|sazon|condiment)\p{L}*/giu;
+const RX_COCINA_INI = new RegExp('^' + RX_COCINA.source, 'iu');
 const verbosCocina = t => new Set((t.match(RX_COCINA) || []).map(v => v.toLowerCase().slice(0, 4))).size;
 // frases de charla dentro de la lista de ingredientes («¡Probalos y contame!», «No necesitas más que eso…»)
-const esCharla = t => { const sp = t.replace(/\([^)]*\)/g, ''); return RX_ALUCINA.test(t) || /[!?¡¿]/.test(sp) || (!/[\d½¼¾⅓⅔⅛]/.test(sp.trim().split(/\s+/).slice(0, 4).join(' ')) && sp.trim().split(/\s+/).length >= 13); };
+const esCharla = t => { const sp = t.replace(/\([^)]*\)/g, ''); return RX_ALUCINA.test(t) || /=/.test(t) || /[!?¡¿]/.test(sp) || (!/[\d½¼¾⅓⅔⅛]/.test(sp.trim().split(/\s+/).slice(0, 4).join(' ')) && sp.trim().split(/\s+/).length >= 13); };
+// corta en «1. … 2. … 3. …» solo si los números van seguidos (así «vel 4.» no es el paso 4)
+function partirNumerados(b) {
+  const cortes = []; let n = 1;
+  for (const m of b.matchAll(/(?:^|\s)(\d{1,2})[.)]\s/g)) if (+m[1] === n) { cortes.push(m.index); n++; }
+  if (cortes.length < 2) return [b];
+  return [b.slice(0, cortes[0]), ...cortes.map((c, i) => b.slice(c, cortes[i + 1]))];
+}
 // «Precalienta el horno. Prepara el molde. una vez listos…» → una frase por paso (sin cortar en «gr.», «cda.»…)
 function partirFrases(t) {
   const out = [];
-  for (const f of t.split(/(?<=[.!?])\s+(?=[\p{L}¡¿])/u)) {
+  for (const f of t.split(/(?<=[.!?])[\s\p{Extended_Pictographic}\uFE0F]+(?=[\p{L}¡¿])/u)) {
     if (out.length && /\b(gr|grs|g|kg|cda|cdas|cdta|cdtas|cdita|cditas|cs|cc|ml|aprox|min|mins|seg|tz|lb|oz|ud|uds|ej|etc|nº|aprox|c|cdtas)\.$/i.test(out[out.length - 1])) out[out.length - 1] += ' ' + f;
     else out.push(f);
   }
   return out.map(f => f[0].toUpperCase() + f.slice(1));
 }
 const RX_FIN_PASOS = /^(resumen|tips?|consejos?|notas?|trucos?|conservaci[oó]n|informaci[oó]n nutricional|valores nutricionales|s[ií]gueme|redes|m[aá]s recetas)\b/i;
-const esSubtitulo = t => { const s = limpiarItem(t); return s.length > 2 && s.length <= 40 && norm(s).split(' ').length <= 5 && !/\d/.test(s) && !/[.,]$/.test(s); };
+const esSubtitulo = t => { const s = limpiarItem(t); return s.length > 2 && s.length <= 40 && norm(s).split(' ').length <= 5 && !/\d/.test(s) && !/[.,]$/.test(s) && !/[!¡?¿]/.test(s) && !RX_COCINA_INI.test(s) && !/\s(y|o|de|con|a)$/i.test(s); };
 function leerDescripcion(desc) {
   const r = { titulo: '', ingr: [], pasos: [] };
   if (!desc) return r;
@@ -803,24 +813,24 @@ function leerDescripcion(desc) {
   // letras «decorativas» (𝕀𝕟𝕘𝕣𝕖𝕕𝕚𝕖𝕟𝕥𝕖𝕤, 𝗜𝗡𝗚𝗥𝗘𝗗𝗜𝗘𝗡𝗧𝗘𝗦) a letras normales
   desc = desc.replace(/[\u{1D400}-\u{1D7FF}\uFF01-\uFF5E]/gu, c => c.normalize('NFKC'));
   desc = desc.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')          // caracteres invisibles
-    .replace(/(\d)\uFE0F?\u20E3/g, '\n$1. ')                          // 1️⃣ → «1.»
-    .replace(/#[^\s#]+/gu, ' ').replace(/\r/g, '').replace(/[ \t]{2,}/g, '\n').trim();
-  const mI = RX_D_ING.exec(desc) || RX_D_ING2.exec(desc) || RX_D_ING3.exec(desc), mP = RX_D_PASOS.exec(desc) || RX_D_PASOS2.exec(desc);
+    .replace(/#[^\s#]+/gu, ' ').replace(/\r/g, '').replace(/[ \t]{2,}/g, '\n')
+    .replace(/(\d)\uFE0F?\u20E3\s*/g, '\n$1. ').trim();                // 1️⃣ → «1.»
+  const mI = RX_D_ING.exec(desc) || RX_D_ING2.exec(desc) || RX_D_ING3.exec(desc), mP = RX_D_PASOS.exec(desc) || RX_D_PASOS2.exec(desc) || RX_D_PASOS3.exec(desc);
   const iI = mI ? mI.index : -1, iP = mP ? mP.index : -1;
   const cortes = [iI, iP].filter(i => i >= 0);
   const intro = (cortes.length ? desc.slice(0, Math.min(...cortes)) : desc).trim();
   let cab = intro;
-  if (mI && iI === Math.min(...cortes) && !/:/.test(mI[0]) && /\p{L}[ \t]*$/u.test(intro) && !/\n\s*$/.test(desc.slice(0, iI + 1))) cab = intro + ' ' + mI[1];
+  if (mI && iI === Math.min(...cortes) && !/:/.test(mI[0]) && /\p{L}[ \t]+$/u.test(desc.slice(0, iI))) cab = intro + ' ' + mI[1];
   r.titulo = limpiarItem(cab.split(/\n|(?<=[.!?])\s/)[0] || '').replace(/^receta\s*:?\s*/i, '').replace(/\s*[:.,;]+$/, '').trim().slice(0, 90);
   if (mI) {
     const bloque = desc.slice(iI + mI[0].length, iP > iI ? iP : desc.length);
     // Sin encabezado de preparación, los pasos numerados («1. Bate los huevos…») van detrás de los ingredientes
     let enPasos = false;
-    for (let t of bloque.split(/\n|•|·|▪|;|[\p{Extended_Pictographic}\uFE0F]+|\s-\s?(?=[\p{L}\d½¼¾(])/u)) {
+    for (let t of bloque.split(/\n|•|·|▪|;|[\p{Extended_Pictographic}\uFE0F]+|\s-\s?(?=[\p{L}\d½¼¾(])|\s\.(?=[\d½¼¾\p{L}])|\s\*\s/u)) {
       t = t.trim().replace(/^[*_]+|[*_]+$/g, '').trim(); if (!t) continue;
       const numerado = /^(paso\s*)?\d{1,2}\s*[.)]\s+\S|^[\u2460-\u24FF\u2776-\u2793]/iu.test(t);
       // …o párrafos largos de frases enteras («Lava bien las patatas… Retira y reserva.»)
-      const parrafo = t.length >= 90 && /[.!](\s|$)/.test(t) && !/^\d/.test(t) && verbosCocina(t) >= 2;
+      const parrafo = (t.length >= 90 || (t.length >= 40 && RX_COCINA_INI.test(t))) && /[.!](\s|$)/.test(t) && !/^\d/.test(t) && verbosCocina(t) >= 2;
       if (!mP && ((numerado && t.length >= 20 && norm(t).split(' ').length >= 4) || parrafo)) enPasos = true;
       if (enPasos) {
         if (numerado && !RX_ALUCINA.test(t)) r.pasos.push(t);
@@ -842,13 +852,16 @@ function leerDescripcion(desc) {
       // «(al gusto)» suelto tras un emoji: va con el ingrediente de antes
       if (/^\(.{1,40}\)$/.test(t) && r.ingr.length && !r.ingr[r.ingr.length - 1].startsWith('§')) { r.ingr[r.ingr.length - 1] += ' ' + t; continue; }
       const par = []; const tp = t.replace(/\([^()]*\)/g, m => '\u0001' + (par.push(m) - 1) + '\u0002');
-      (/^(\(|nota\b)/i.test(t) ? [t] : tp.split(/,\s+(?=\d)|(?<=\p{L}[.)]?)(?<!(?:^|\s)(?:o|y|a|u|de|del|unos|unas|entre|por|con|hasta|usar|utiliza|aprox\.?))\s(?=(?!0)\d+(?:[.,/]\d+)?(?:\s\d\/\d)?\s?\p{L})|(?<=\p{Ll}{2}\.)(?<!\b(?:gr|grs|cda|cdas|cdta|cdtas|cdita|cditas|ml|kg|tz|aprox|lb|oz|min|cm)\.)\s+(?=[\d½¼¾\p{Lu}])|(?<=\p{Ll}{3,})(?<!\b(?:del|con|tazas?|cdas?|cdtas?|cucharadas?|cucharaditas?|vaso|vasos|lata|latas))\s(?=(?:Sal|Pizca|Una pizca|Esencia|Ralladura|Aceite|Pimienta|Agua|Perejil|Cilantro|Az[uú]car|Harina|Mantequilla|Hielo|Zumo|Jugo|Or[eé]gano|Comino|Canela|Vainilla|Opcional|Cucharas?)\b)/u).filter(Boolean).map(x => x.replace(/\u0001(\d+)\u0002/g, (_, i) => par[i]))).filter(x => x && !/^[.,]?\d*$/.test(x)).forEach(x => r.ingr.push(x));
+      (/^(\(|nota\b)/i.test(t) ? [t] : tp.split(/,\s+(?=\d)|(?<=\p{L}[.)]?)(?<!(?:^|\s)(?:o|y|a|u|de|del|unos|unas|entre|por|con|hasta|usar|utiliza|aprox\.?))\s(?=(?!0)\d+(?:[.,/]\d+)?(?:\s\d\/\d)?\s?\p{L})|(?<=\p{Ll}{2}\.)(?<!\b(?:gr|grs|cda|cdas|cdta|cdtas|cdita|cditas|ml|kg|tz|aprox|lb|oz|min|cm)\.)\s+(?=[\d½¼¾\p{Lu}])|(?<=\p{Ll}{3,})(?<!\b(?:del|con|tazas?|cdas?|cdtas?|cucharadas?|cucharaditas?|vaso|vasos|lata|latas))\s(?=(?:Sal|Pizca|Una pizca|Esencia|Ralladura|Aceite|Pimienta|Agua|Perejil|Cilantro|Az[uú]car|Harina|Mantequilla|Hielo|Zumo|Jugo|Or[eé]gano|Comino|Canela|Vainilla|Opcional|Cucharas?)\b)/u).filter(Boolean).map(x => x.replace(/\u0001(\d+)\u0002/g, (_, i) => par[i]))).filter(x => x && !/^[.,]?\d*$/.test(x)).forEach(x => { if (/^[\d½¼¾\/.,\s-]+\s*(gr|grs|g|kg|ml|l|ud|uds|unidad(es)?|cucharadas?|cdas?|cucharaditas?|cdtas?|tazas?|lb|oz)\.?$/i.test(x.trim()) && r.ingr.length && !r.ingr[r.ingr.length - 1].startsWith('§') && !/\d/.test(r.ingr[r.ingr.length - 1])) r.ingr[r.ingr.length - 1] += ' ' + x.trim(); else r.ingr.push(x); });
     }
   }
   if (mP) {
     const bloque = desc.slice(iP + mP[0].length);
-    const trozos = bloque.split(/\n|(?=[\u2460-\u24FF\u2776-\u2793])|\s(?=\d{1,2}[.)]\s)|\s(?=paso\s*\d)/iu);
-    for (let t of trozos.flatMap(x => x.length > 180 && !/^\s*\d{1,2}[.)]/.test(x) ? partirFrases(x) : [x])) {
+    const trozos = partirNumerados(bloque).flatMap(x => x.split(/\n|(?=[\u2460-\u24FF\u2776-\u2793])|\s(?=paso\s*\d)/iu));
+    // la charla se recorta desde donde empieza («…y a disfrutar TE HA GUSTADO LA RECETA⁉️…»)
+    const sinCharla = fs => fs.map(f => { const m = f.match(RX_ALUCINA); if (m) f = f.slice(0, m.index); return f.replace(/[¿⁉]?[^¿⁉?.!]*[?⁉].*$/u, ''); })
+      .map(f => f.replace(/[\s\p{Extended_Pictographic}\uFE0F,;:-]+$/u, '').trim()).filter(f => /\p{L}{3}/u.test(f));
+    for (let t of trozos.flatMap(x => /^\s*\d{1,2}[.)]/.test(x) ? [sinCharla(partirFrases(x)).join(' ')] : x.length > 180 ? sinCharla(partirFrases(x)) : [x])) {
       t = t.trim().replace(/^[*_]+|[*_]+$/g, '').trim(); if (!t) continue;
       if (RX_FIN_PASOS.test(limpiarItem(t))) break;   // «Resumen rápido:», «Tips:»… ya no son pasos
       if (RX_ALUCINA.test(t)) continue;
