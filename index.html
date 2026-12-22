@@ -192,7 +192,7 @@
 const $ = id => document.getElementById(id);
 let videoFile = null, info = null, videoDelLink = false;
 const esApp = !!window.Nativo;                       // dentro de la app Android
-const conServidor = !esApp && location.protocol.startsWith('http');  // abierta con ABRIR RECETAS.bat
+const conServidor = !esApp && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);  // abierta con ABRIR RECETAS.bat
 if (esApp) document.querySelectorAll('.solo-web').forEach(e => e.remove());
 
 /* ---------- puente con la app Android ---------- */
