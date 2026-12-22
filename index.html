@@ -564,7 +564,10 @@ const pendientes = {}; let idNativo = 0;
 window.__nativo = (id, err, res) => { const p = pendientes[id]; delete pendientes[id]; if (p) err ? p.mal(new Error(err)) : p.ok(res); };
 const nativo = (metodo, ...args) => new Promise((ok, mal) => { const id = String(++idNativo); pendientes[id] = { ok, mal }; window.Nativo[metodo](...args, id); });
 async function videoDesdeUrl(u, nombre) {
-  const blob = await (await fetch(u)).blob();
+  const r = await fetch(u);
+  if (!r.ok) throw new Error('respuesta ' + r.status);
+  const blob = await r.blob();
+  if (blob.size < 20000) throw new Error('el vídeo ha llegado vacío');
   elegirVideo(new File([blob], nombre, { type: 'video/mp4' }));
 }
 
@@ -708,22 +711,37 @@ async function buscarInfo() {
     const link = linkTikTok(url);
     $('infoBox').textContent = 'Leyendo la descripción…';
     setEstado('Leyendo la descripción de TikTok…', null);
-    let html = '';
+    // Si jina falla (bloqueador de contenido, límite de peticiones…), se pregunta a tikwm.com
+    let error1 = '';
     try {
       const r = await fetch('https://r.jina.ai/' + link, { headers: { 'X-Return-Format': 'html' } });
       if (!r.ok) throw new Error('respuesta ' + r.status);
-      html = await r.text();
-    } catch (e) {
-      $('infoBox').textContent = '✖ No se pudo leer TikTok (' + e.message + '). Prueba otra vez en un momento.';
-      throw new Error('no se pudo leer TikTok: ' + e.message);
+      const html = await r.text();
+      const j = html.match(/<script[^>]*id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+      if (!j) throw new Error('TikTok no ha devuelto los datos');
+      info = infoDeTikTok(j[1]);
+      info.video = '';   // ese enlace al vídeo no vale desde una web (TikTok exige sus cookies)
+    } catch (e) { error1 = e.message; info = null; }
+    if (!info) {
+      try { info = await infoDeTikwm(link); }
+      catch (e) {
+        $('infoBox').textContent = '✖ No se pudo leer TikTok (' + error1 + ' / ' + e.message + '). Prueba otra vez en un momento.';
+        throw new Error('no se pudo leer TikTok: ' + error1 + ' / ' + e.message);
+      }
     }
-    const j = html.match(/<script[^>]*id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
-    if (!j) { $('infoBox').textContent = '✖ TikTok no ha devuelto los datos de ese vídeo'; throw new Error('TikTok no ha devuelto los datos de ese vídeo'); }
-    info = infoDeTikTok(j[1]);
-    info.video = '';   // el vídeo no se puede bajar desde una web (TikTok exige sus cookies)
   }
   $('infoBox').textContent = '✔ ' + (info.author_name ? info.author_name + ': ' : '') + (info.title || '(sin descripción)').slice(0, 140);
   return info;
+}
+
+/* ---------- tikwm.com: descripción y vídeo de TikTok (deja leerlo desde cualquier web) ---------- */
+async function infoDeTikwm(link) {
+  const r = await fetch('https://www.tikwm.com/api/?url=' + encodeURIComponent(link));
+  if (!r.ok) throw new Error('tikwm ' + r.status);
+  const j = await r.json();
+  if (!j || j.code !== 0 || !j.data) throw new Error((j && j.msg) || 'tikwm sin datos');
+  const d = j.data;
+  return { title: d.title || '', author_name: (d.author && (d.author.nickname || d.author.unique_id)) || '', thumbnail_url: d.origin_cover || d.cover || '', video: '', videoWeb: d.play || '' };
 }
 
 /* ---------- utilidades de texto ---------- */
@@ -1197,6 +1215,15 @@ $('btnGo').onclick = async () => {
       setEstado('La descripción no trae la receta: bajando el vídeo…', null);
       try { await videoDesdeUrl(await nativo('bajarVideo', info.video), 'tiktok.mp4'); videoDelLink = true; }
       catch (e) { avisos.push('no se pudo bajar el vídeo: ' + e.message); }
+    }
+    // Web: el vídeo de TikTok se baja solo con tikwm; cobalt queda solo por si eso falla
+    if (!esApp && !conServidor && !yaEsta && !videoFile && info && !esYouTube($('link').value)) {
+      setEstado('La descripción no trae la receta: bajando el vídeo…', null);
+      try {
+        const u = info.videoWeb || (await infoDeTikwm(linkTikTok($('link').value.trim()))).videoWeb;
+        if (!u) throw new Error('sin enlace al vídeo');
+        await videoDesdeUrl(u, 'tiktok.mp4'); videoDelLink = true;
+      } catch (e) { console.warn('tikwm vídeo:', e.message); }
     }
     const pedirVideo = !yaEsta && !videoFile && !conServidor && (!esApp || !info?.video);
     if (videoFile && !(yaEsta && info?.thumbnail_url)) {
