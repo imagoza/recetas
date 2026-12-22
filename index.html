@@ -19,7 +19,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- Código abierto: Tesseract.js (Apache-2.0) lee el texto en pantalla y Transformers.js + Whisper (Apache-2.0 / MIT)
      escuchan el audio. Todo se ejecuta en el aparato; el vídeo no se sube a ningún sitio. -->
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+/* Si algo impide arrancar la página (navegador antiguo, bloqueador…), se dice en pantalla en vez de quedarse en blanco */
+(function () {
+  function avisar(txt) {
+    var pon = function () {
+      var d = document.getElementById('avisoFallo');
+      if (!d) { d = document.createElement('div'); d.id = 'avisoFallo'; d.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;z-index:9999;background:#b3261e;color:#fff;padding:14px 16px;border-radius:14px;font:15px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)'; document.body.appendChild(d); }
+      d.innerHTML = d.innerHTML ? d.innerHTML + '<br>' + txt : txt;
+    };
+    if (document.body) pon(); else document.addEventListener('DOMContentLoaded', pon);
+  }
+  var nuevo = true;
+  try { new RegExp('(?<=a)b'); } catch (e) { nuevo = false; }
+  if (!nuevo) avisar('<b>Este navegador es demasiado antiguo para Chup Chup.</b> En iPhone hay que actualizar a iOS 16.4 o posterior (Ajustes → General → Actualización de software).');
+  window.addEventListener('error', function (e) { if (!window.__arrancado && e.message) avisar('Error al arrancar: ' + e.message + (e.lineno ? ' (línea ' + e.lineno + ')' : '')); });
+  setTimeout(function () { if (!window.__arrancado && nuevo) avisar('<b>La página no ha llegado a arrancar.</b> Si usas un bloqueador de anuncios o contenido en Safari, desactívalo para esta web (botón «aA» de la barra → Desactivar bloqueadores) y recarga.'); }, 6000);
+})();
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 :root{
   --bg:#f5f1eb;--sup:#ffffff;--sup2:#faf7f3;--ink:#1f1a16;--mut:#6e665e;--lin:#e8e1d7;
@@ -1402,6 +1420,7 @@ if (!esApp && !conServidor) {
   } catch { }
 }
 window.recibirCompartido();
+window.__arrancado = true;
 </script>
 </body>
 </html>
