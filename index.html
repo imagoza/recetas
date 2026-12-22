@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receta desde TikTok</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recetas">
+<meta name="theme-color" content="#c8553d">
+<!-- Código abierto: Tesseract.js (Apache-2.0) para leer el texto en pantalla,
+     Transformers.js + Whisper (Apache-2.0 / MIT) para escuchar el audio.
+     Todo se ejecuta en el navegador; el vídeo no se sube a ningún sitio. -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root{--bg:#faf7f2;--ink:#2b2724;--muted:#7a716a;--acc:#c8553d;--line:#e8e1d8;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  main{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  header h1{margin:0 0 4px;font-size:28px}
+  header p{margin:0 0 22px;color:var(--muted)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:20px}
+  .paso{display:flex;gap:14px;margin-bottom:18px}
+  .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+  .paso>div{flex:1;min-width:0}
+  label.t{display:block;font-weight:600;margin-bottom:6px}
+  input[type=url]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .fila input[type=url]{flex:1;min-width:240px}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 16px;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  button.prim{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;padding:11px 22px}
+  button:disabled{opacity:.5;cursor:default}
+  .ayuda{font-size:13px;color:var(--muted);margin-top:6px}
+  .ayuda a{color:var(--acc)}
+  #drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer}
+  #drop.over{border-color:var(--acc);background:#fff6f2}
+  #drop b{color:var(--ink)}
+  .opts{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}
+  .opts select{font:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--line)}
+  #estado{margin-top:14px;font-size:14px;color:var(--muted);min-height:22px}
+  #estado progress{width:100%;height:8px;accent-color:var(--acc)}
+  #infoBox{font-size:13px;color:var(--muted);margin-top:8px}
+  #tira{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  #tira figure{margin:0;flex:none;cursor:pointer;text-align:center;font-size:11px;color:var(--muted)}
+  #tira img{height:120px;border-radius:6px;border:3px solid transparent;display:block}
+  #tira figure.sel img{border-color:var(--acc)}
+  #receta{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:30px 34px}
+  .cab{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:start}
+  #rTitulo{margin:0 0 4px;font-size:30px;line-height:1.2}
+  #rAutor{color:var(--muted);margin:0}
+  #rFoto{max-width:260px;max-height:340px;border-radius:10px;object-fit:cover;display:block}
+  #receta h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:4px;margin:26px 0 10px}
+  #rIngr{padding-left:20px;margin:0}
+  #rIngr.cols{columns:2;column-gap:36px}
+  #rIngr li{margin-bottom:3px;break-inside:avoid}
+  #rPasos{padding-left:22px;margin:0}
+  #rPasos li{margin-bottom:8px;padding-left:4px}
+  #rPasos{list-style:none;counter-reset:p;padding-left:30px}
+  #rPasos li:not(.sub){counter-increment:p}
+  #rPasos li:not(.sub)::before{content:counter(p) '.';position:absolute;margin-left:-28px;width:22px;text-align:right;color:var(--acc);font-weight:600}
+  li.sub{list-style:none;font-weight:700;margin:14px 0 6px -20px!important}
+  #rPasos li.sub{margin-left:-28px!important}
+  #rNotas{margin:0;white-space:pre-wrap;font-size:14px;color:#4a443f}
+  [contenteditable]:focus{outline:2px solid #f0c9bd;outline-offset:4px;border-radius:4px}
+  .fuente{margin-top:28px;font-size:11px;color:var(--muted);word-break:break-all}
+  .edit{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .acciones{display:flex;gap:10px;margin:16px 0}
+  details{margin-top:20px}
+  details pre{white-space:pre-wrap;font-size:12px;background:#f4efe8;padding:10px;border-radius:8px;max-height:260px;overflow:auto}
+  .oculto{display:none!important}
+  #favPanel h2{margin:0;font-size:18px}
+  .favCab{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .favCab input{flex:1;min-width:160px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  #favLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .fav{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}
+  .fav:hover{border-color:var(--acc)}
+  .fav img,.fav .sinfoto{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#f0e9e0}
+  .fav span{display:block;padding:8px 10px;font-weight:600;font-size:14px;line-height:1.3}
+  .fav small{display:block;padding:0 10px 9px;color:var(--muted);font-size:12px}
+  #favVacio{color:var(--muted);font-size:14px;margin:0}
+  .favPie{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+  .favPie button{padding:6px 12px;font-size:13px}
+  #btnFav.hecho{background:#fff;color:var(--acc)}
+  @media (max-width:640px){.cab{grid-template-columns:1fr}#rFoto{max-width:100%}#rIngr.cols{columns:1}}
+  @media print{
+    @page{size:A4;margin:14mm}
+    .no-print{display:none!important}
+    body{background:#fff}
+    main{padding:0;max-width:none}
+    #receta{border:none;padding:0}
+    #rFoto{max-width:70mm;max-height:90mm}
+    #rPasos li{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="no-print">
+    <h1>Receta desde TikTok</h1>
+    <p>Lee el texto que sale en el vídeo, escucha lo que dicen y lo junta en una receta con foto, lista para guardar en PDF.</p>
+  </header>
+
+  <section class="panel no-print" id="favPanel">
+    <div class="favCab">
+      <h2>★ Mis recetas</h2>
+      <input type="search" id="favBuscar" placeholder="Buscar (nombre o ingrediente)…">
+    </div>
+    <p id="favVacio">Todavía no hay ninguna. Cuando saques una receta, pulsa «★ Guardar en mis recetas».</p>
+    <div id="favLista"></div>
+    <div class="favPie">
+      <button id="btnExportar">Copia de seguridad</button>
+      <button id="btnImportar">Recuperar copia</button>
+      <input type="file" id="fileImportar" accept=".json,application/json" hidden>
+      <span class="ayuda" style="margin:0;align-self:center">Se guardan en este navegador. En iPhone, añade la página a la pantalla de inicio para que no se borren.</span>
+    </div>
+  </section>
+
+  <section class="panel no-print" id="nuevaPanel">
+    <div class="paso"><span class="num">1</span><div>
+      <label class="t" for="link">Link del TikTok</label>
+      <div class="fila">
+        <input type="url" id="link" placeholder="https://www.tiktok.com/@usuario/video/…">
+        <button id="btnInfo">Leer descripción</button>
+      </div>
+      <div id="infoBox"></div>
+    </div></div>
+
+    <div class="paso"><span class="num">2</span><div>
+      <label class="t">El vídeo (archivo) <span style="font-weight:400;color:var(--muted)">— solo si la descripción no trae la receta</span></label>
+      <div id="drop"><b>Arrastra aquí el vídeo</b> o haz clic para elegirlo</div><input type="file" id="file" accept="video/*" hidden>
+      <div class="ayuda solo-web">
+        Solo hace falta si la descripción del TikTok no trae la receta. En el móvil: en TikTok, <i>Compartir → Guardar vídeo</i>, y elígelo aquí desde Fotos o Galería.
+        En el PC: pega el link en <a href="https://cobalt.tools" target="_blank" rel="noopener">cobalt.tools</a> (gratis y de código abierto) y descárgalo.
+        Con <b>ABRIR RECETAS.bat</b> en el PC el vídeo se baja solo.
+
+      </div>
+    </div></div>
+
+    <div class="paso"><span class="num">3</span><div>
+      <div class="opts">
+        <label><input type="checkbox" id="optOcr" checked> Leer texto en pantalla</label>
+        <label>cada <select id="optInt"><option value="0.5">0,5 s</option><option value="1" selected>1 s</option><option value="2">2 s</option></select></label>
+        <label><input type="checkbox" id="optAudio" checked> Escuchar el audio</label>
+        <label>idioma <select id="optLang"><option value="spanish" selected>español</option><option value="english">inglés</option><option value="">detectar</option></select></label>
+        <label>calidad <select id="optModel"><option value="Xenova/whisper-base" selected>rápida (~80 MB)</option><option value="Xenova/whisper-small">mejor (~250 MB)</option></select></label>
+      </div>
+      <div style="margin-top:14px"><button class="prim" id="btnGo" disabled>Sacar receta</button></div>
+      <div id="estado"></div>
+      <div class="ayuda">La primera vez descarga los lectores de texto y de audio; luego quedan guardados en el navegador. Nada del vídeo sale de tu ordenador.</div>
+    </div></div>
+  </section>
+
+  <section class="panel no-print oculto" id="fotosPanel">
+    <label class="t">Foto de la receta <span style="font-weight:400;color:var(--muted)">(haz clic en la que quieras)</span></label>
+    <div id="tira"></div>
+  </section>
+
+  <article id="receta" class="oculto">
+    <p class="edit no-print">✏️ Puedes corregir cualquier texto haciendo clic encima. Intro añade una línea nueva; borra lo que sobre.</p>
+    <div class="cab">
+      <div>
+        <h1 id="rTitulo" contenteditable="true"></h1>
+        <p id="rAutor"></p>
+      </div>
+      <img id="rFoto" alt="">
+    </div>
+    <section id="sIngr"><h2>Ingredientes</h2><ul id="rIngr" contenteditable="true"></ul></section>
+    <section id="sPasos"><h2>Cómo se hace</h2><ol id="rPasos" contenteditable="true"></ol></section>
+    <section id="sNotas"><h2>Notas (del audio)</h2><p id="rNotas" contenteditable="true"></p></section>
+    <p class="fuente" id="rFuente"></p>
+  </article>
+
+  <div class="acciones no-print oculto" id="acciones">
+    <button class="prim" id="btnFav">★ Guardar en mis recetas</button>
+    <button class="prim" id="btnPdf">Guardar PDF</button>
+    <button id="btnBorrarFav" class="oculto">Borrar de mis recetas</button>
+    <button id="btnNotas">Quitar notas del audio</button>
+  </div>
+
+  <details class="no-print oculto" id="bruto">
+    <summary>Ver todo el texto encontrado (por si falta algo)</summary>
+    <h3>Descripción</h3><pre id="bDesc"></pre>
+    <h3>Texto en pantalla</h3><pre id="bOcr"></pre>
+    <h3>Audio</h3><pre id="bAudio"></pre>
+  </details>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+let videoFile = null, info = null, videoDelLink = false;
+const esApp = !!window.Nativo;                       // dentro de la app Android
+const conServidor = !esApp && location.protocol.startsWith('http');  // abierta con ABRIR RECETAS.bat
+if (esApp) document.querySelectorAll('.solo-web').forEach(e => e.remove());
+
+/* ---------- puente con la app Android ---------- */
+const pendientes = {}; let idNativo = 0;
+window.__nativo = (id, err, res) => { const p = pendientes[id]; delete pendientes[id]; if (p) err ? p.mal(new Error(err)) : p.ok(res); };
+const nativo = (metodo, ...args) => new Promise((ok, mal) => { const id = String(++idNativo); pendientes[id] = { ok, mal }; window.Nativo[metodo](...args, id); });
+async function videoDesdeUrl(u, nombre) {
+  const blob = await (await fetch(u)).blob();
+  elegirVideo(new File([blob], nombre, { type: 'video/mp4' }));
+}
+
+/* ---------- interfaz ---------- */
+function setEstado(msg, frac) {
+  $('estado').innerHTML = '';
+  if (frac != null) { const p = document.createElement('progress'); p.max = 1; p.value = Math.max(0, Math.min(1, frac)); $('estado').append(p); }
+  const s = document.createElement('div'); s.textContent = msg; $('estado').append(s);
+}
+const actualizarBoton = () => { $('btnGo').disabled = !(videoFile || $('link').value.trim()); };
+$('link').addEventListener('input', () => {
+  info = null;
+  if (videoDelLink) { videoFile = null; videoDelLink = false; drop.innerHTML = '<b>Arrastra aquí el vídeo</b> o haz clic para elegirlo'; }
+  actualizarBoton();
+});
+
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+$('file').onchange = e => { videoDelLink = false; elegirVideo(e.target.files[0]); };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); videoDelLink = false; elegirVideo(e.dataTransfer.files[0]); };
+function elegirVideo(f) {
+  if (!f) return;
+  videoFile = f;
+  drop.innerHTML = '';
+  const b = document.createElement('b'); b.textContent = '🎬 ' + f.name;
+  drop.append(b, document.createTextNode(' — clic para cambiar'));
+  actualizarBoton();
+}
+
+/* ---------- descripción del TikTok ---------- */
+function infoDeTikTok(jsonTexto) {
+  const datos = JSON.parse(jsonTexto).__DEFAULT_SCOPE__ || {};
+  const det = datos['webapp.reflow.video.detail'] || datos['webapp.video-detail'] || {};
+  const it = det.itemInfo && det.itemInfo.itemStruct;
+  if (!it) { $('infoBox').textContent = '✖ TikTok no ha devuelto los datos de ese vídeo'; throw new Error('TikTok no ha devuelto los datos de ese vídeo (¿es privado o lo han borrado?)'); }
+  const v = it.video || {};
+  return { title: it.desc || '', author_name: (it.author && (it.author.nickname || it.author.uniqueId)) || '', thumbnail_url: v.originCover || v.cover || '', video: v.playAddr || v.downloadAddr || '' };
+}
+async function buscarInfo() {
+  const url = $('link').value.trim();
+  if (!url) return null;
+  if (esApp) {
+    $('infoBox').textContent = 'Leyendo la descripción…';
+    setEstado('Leyendo la descripción de TikTok…', null);
+    const m = url.match(/https?:\/\/\S*tiktok\.com\/\S*/i);
+    if (!m) { $('infoBox').textContent = '✖ Eso no parece un link de TikTok'; throw new Error('eso no parece un link de TikTok'); }
+    info = infoDeTikTok(await nativo('leerTikTok', m[0]));
+    $('infoBox').textContent = '✔ ' + (info.author_name ? info.author_name + ': ' : '') + (info.title || '(sin descripción)').slice(0, 160);
+    setEstado('', null);
+    return info;
+  }
+  if (conServidor) {
+    $('infoBox').textContent = 'Bajando el vídeo de TikTok…';
+    setEstado('Bajando el vídeo de TikTok…', null);
+    const r = await fetch('/api/tiktok?url=' + encodeURIComponent(url));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('infoBox').textContent = '✖ ' + (j.error || 'no se pudo bajar el vídeo'); throw new Error(j.error || 'no se pudo bajar el vídeo'); }
+    info = { title: j.description || j.title || '', author_name: j.author || '', thumbnail_url: j.thumbnail || '' };
+    const blob = await (await fetch(j.video)).blob();
+    elegirVideo(new File([blob], 'tiktok.mp4', { type: blob.type || 'video/mp4' }));
+    videoDelLink = true;
+    $('infoBox').textContent = '✔ Vídeo bajado' + (info.author_name ? ' de @' + info.author_name : '') + (info.title ? ': ' + info.title.slice(0, 160) : '');
+    setEstado('', null);
+    return info;
+  }
+  // Página suelta (iPhone, cualquier navegador): TikTok no deja leer su página desde una web,
+  // así que se pide a r.jina.ai (lector de páginas gratuito) que la lea y nos la pase tal cual.
+  const m = url.match(/https?:\/\/\S*tiktok\.com\/\S*/i);
+  if (!m) { $('infoBox').textContent = '✖ Eso no parece un link de TikTok'; throw new Error('eso no parece un link de TikTok'); }
+  $('infoBox').textContent = 'Leyendo la descripción…';
+  setEstado('Leyendo la descripción de TikTok…', null);
+  let html = '';
+  try {
+    const r = await fetch('https://r.jina.ai/' + m[0], { headers: { 'X-Return-Format': 'html' } });
+    if (!r.ok) throw new Error('respuesta ' + r.status);
+    html = await r.text();
+  } catch (e) {
+    $('infoBox').textContent = '✖ No se pudo leer TikTok (' + e.message + '). Prueba otra vez en un momento.';
+    throw new Error('no se pudo leer TikTok: ' + e.message);
+  }
+  const j = html.match(/<script[^>]*id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!j) { $('infoBox').textContent = '✖ TikTok no ha devuelto los datos de ese vídeo'; throw new Error('TikTok no ha devuelto los datos de ese vídeo'); }
+  info = infoDeTikTok(j[1]);
+  info.video = '';   // el vídeo no se puede bajar desde una web (TikTok exige sus cookies)
+  $('infoBox').textContent = '✔ ' + (info.author_name ? info.author_name + ': ' : '') + (info.title || '(sin descripción)').slice(0, 160);
+  setEstado('', null);
+  return info;
+}
+$('btnInfo').onclick = () => buscarInfo().catch(e => setEstado('Error: ' + e.message, null));
+
+/* ---------- utilidades de texto ---------- */
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+function bigramas(s) { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const b = s.slice(i, i + 2); m.set(b, (m.get(b) || 0) + 1); } return m; }
+function parecido(a, b) {
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  const A = bigramas(a), B = bigramas(b); let comun = 0;
+  for (const [k, v] of A) comun += Math.min(v, B.get(k) || 0);
+  return 2 * comun / (a.length + b.length - 2);
+}
+const cifras = s => (s.match(/\d+([.,]\d+)?/g) || []).join('|');
+const mismo = (a, b) => { const x = norm(a), y = norm(b); if (cifras(a) && cifras(b) && cifras(a) !== cifras(b)) return false; return parecido(x, y) > 0.75 || (x.length > 6 && y.includes(x)) || (y.length > 6 && x.includes(y)); };
+
+const RX_UNIDAD = /(\d+([.,/]\d+)?\s?(g|gr|grs|gramos?|kg|kilos?|ml|cl|dl|l|litros?|cc|oz|lb)\b|cucharad|\bcdas?\b|\bcdtas?\b|\btazas?\b|\bvasos?\b|\bdientes?\b|pizca|chorr|al gusto|\bunidad|\blatas?\b|\bsobres?\b|\brodajas?\b|\blonchas?\b|\bramas?\b|punado|\btbsp\b|\btsp\b|\bcups?\b)/;
+const RX_CANTIDAD = /^(\d|½|¼|¾|⅓|un |una |unos |unas |medio |media )/;
+const RX_HDR_ING = /^\s*(ingredientes?|ingredients)\b\s*:?\s*(.*)$/i;
+const RX_HDR_PASOS = /^\s*(preparaci[oó]n|elaboraci[oó]n|pasos|instrucciones|modo de preparaci[oó]n|procedimiento|steps|method|directions)\b\s*:?\s*(.*)$/i;
+const RX_ALUCINA = /(amara\.org|subt[ií]tulos (realizados|por)|suscr[ií]bete|gracias por ver|thanks for watching)/i;
+
+function esIngrediente(t) {
+  const n = norm(t), palabras = n.split(' ').length;
+  return t.length <= 70 && palabras <= 10 && (RX_UNIDAD.test(n) || RX_CANTIDAD.test(n));
+}
+const esPaso = t => t.length >= 12 && norm(t).split(' ').length >= 3;
+function limpiarItem(t, paso) {
+  t = t.replace(/\p{Extended_Pictographic}|\uFE0F/gu, ' ').replace(/^[\s\-–—•*·▪✓✔>|_~=]+/, '');
+  t = t.replace(/^[\s\u2460-\u24FF\u2776-\u2793]+/u, '');
+  if (paso) t = t.replace(/^(paso\s*)?\d{1,2}\s*[.)\-:º°]\s*/i, '');
+  t = t.replace(/\s+/g, ' ').trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : '';
+}
+function añadir(lista, t, paso) {
+  if (t.startsWith('§')) { const s = limpiarItem(t.slice(1)); if (s) lista.push('§' + s.replace(/:$/, '')); return; }
+  t = limpiarItem(t, paso);
+  if (t.replace(/[^\p{L}]/gu, '').length < 2) return;
+  const i = lista.findIndex(x => mismo(x, t));
+  if (i < 0) lista.push(t); else if (t.length > lista[i].length) lista[i] = t;
+}
+
+/* ---------- 1. fotogramas ---------- */
+const buscar = (v, t) => new Promise(r => { const h = () => { v.removeEventListener('seeked', h); r(); }; v.addEventListener('seeked', h); v.currentTime = t; });
+async function sacarFotogramas(file, intervalo) {
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.src = URL.createObjectURL(file);
+  await new Promise((ok, mal) => { v.onloadeddata = ok; v.onerror = () => mal(new Error('el navegador no puede abrir este vídeo')); });
+  const dur = v.duration, W = Math.min(720, v.videoWidth), H = Math.round(v.videoHeight * W / v.videoWidth);
+  const grande = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const gctx = grande.getContext('2d');
+  const peq = Object.assign(document.createElement('canvas'), { width: 24, height: 42 });
+  const pctx = peq.getContext('2d', { willReadFrequently: true });
+  const fotos = []; let anterior = null;
+  for (let t = Math.min(0.3, dur / 2); t < dur; t += intervalo) {
+    await buscar(v, t);
+    pctx.drawImage(v, 0, 0, 24, 42);
+    const d = pctx.getImageData(0, 0, 24, 42).data, gris = new Float32Array(d.length / 4);
+    for (let i = 0; i < gris.length; i++) gris[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+    let dif = 999;
+    if (anterior) { dif = 0; for (let i = 0; i < gris.length; i++) dif += Math.abs(gris[i] - anterior[i]); dif /= gris.length; }
+    if (dif > 3) {
+      gctx.drawImage(v, 0, 0, W, H);
+      fotos.push({ t, url: grande.toDataURL('image/jpeg', 0.85) });
+      anterior = gris;
+    }
+    setEstado(`Sacando fotogramas… ${Math.round(t)} de ${Math.round(dur)} s`, t / dur);
+  }
+  URL.revokeObjectURL(v.src);
+  return fotos;
+}
+
+/* ---------- 2. texto en pantalla (Tesseract.js) ---------- */
+function lineaValida(l) {
+  const sinEsp = l.replace(/\s/g, ''), letras = (l.match(/\p{L}/gu) || []).length;
+  return letras >= 3 && letras / sinEsp.length >= 0.6 && !/tiktok|@\w{3,}/i.test(l);
+}
+function unirLineas(lineas) {
+  const out = [];
+  for (const l of lineas) {
+    const prev = out[out.length - 1];
+    if (prev && !/[.!?:;]$/.test(prev) && /^[a-záéíóúñü(]/.test(l) && !esIngrediente(prev) && !esIngrediente(l)) out[out.length - 1] = prev + ' ' + l;
+    else out.push(l);
+  }
+  return out;
+}
+async function leerPantalla(fotos) {
+  setEstado('Preparando el lector de texto…', null);
+  const worker = await Tesseract.createWorker(['spa', 'eng'], 1, {
+    logger: m => { if (m.status && m.status.includes('traineddata')) setEstado('Descargando lector de texto (solo la primera vez)…', m.progress); }
+  });
+  const bloques = [];
+  for (let i = 0; i < fotos.length; i++) {
+    setEstado(`Leyendo texto en pantalla… ${i + 1} de ${fotos.length}`, i / fotos.length);
+    const { data } = await worker.recognize(fotos[i].url);
+    const lineas = (data.lines || []).filter(l => l.confidence >= 55)
+      .map(l => l.text.replace(/[|_~«»]/g, ' ').replace(/\s+/g, ' ').trim()).filter(lineaValida);
+    for (const b of unirLineas(lineas)) {
+      const j = bloques.findIndex(x => mismo(x, b));
+      if (j < 0) bloques.push(b); else if (b.length > bloques[j].length) bloques[j] = b;
+    }
+  }
+  await worker.terminate();
+  return bloques;
+}
+
+/* ---------- 3. audio (Whisper en el navegador) ---------- */
+async function audio16k(file) {
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  try {
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const out = new Float32Array(buf.length);
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) out[i] += d[i] / buf.numberOfChannels; }
+    return out;
+  } finally { ctx.close(); }
+}
+let asr = null, asrModelo = null;
+async function escuchar(file) {
+  setEstado('Sacando el audio…', null);
+  const audio = await audio16k(file);
+  const modelo = $('optModel').value;
+  if (!asr || asrModelo !== modelo) {
+    setEstado('Cargando el modelo de audio…', null);
+    const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+    asr = await pipeline('automatic-speech-recognition', modelo, {
+      dtype: 'q8',
+      progress_callback: p => { if (p.status === 'progress' && p.total > 1e6) setEstado('Descargando modelo de audio (solo la primera vez)…', p.progress / 100); }
+    });
+    asrModelo = modelo;
+  }
+  setEstado('Escuchando el audio… (puede tardar un poco; la página puede quedarse quieta)', null);
+  await new Promise(r => setTimeout(r, 50));
+  const opciones = { task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 };
+  if ($('optLang').value) opciones.language = $('optLang').value;
+  const r = await asr(audio, opciones);
+  return (r.text || '').trim();
+}
+
+/* ---------- 4. montar la receta ---------- */
+const RX_D_ING = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s]*(ingredientes?|ingredients)\s*:?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d•\-])/iu;
+const RX_D_PASOS = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s]*(preparaci[oó]n|elaboraci[oó]n|pasos|instrucciones|modo de preparaci[oó]n|procedimiento|steps|method|directions)\s*:?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d\u2460-\u24FF\u2776-\u2793•\-])/iu;
+const esSubtitulo = t => { const s = limpiarItem(t); return s.length > 2 && s.length <= 40 && norm(s).split(' ').length <= 5 && !/\d/.test(s) && !/[.,]$/.test(s); };
+function leerDescripcion(desc) {
+  const r = { titulo: '', ingr: [], pasos: [] };
+  if (!desc) return r;
+  // TikTok cambia los saltos de línea por varios espacios: los recuperamos
+  desc = desc.replace(/#[\p{L}\p{N}_]+/gu, ' ').replace(/\r/g, '').replace(/[ \t]{2,}/g, '\n').trim();
+  const mI = RX_D_ING.exec(desc), mP = RX_D_PASOS.exec(desc);
+  const iI = mI ? mI.index : -1, iP = mP ? mP.index : -1;
+  const cortes = [iI, iP].filter(i => i >= 0);
+  const intro = (cortes.length ? desc.slice(0, Math.min(...cortes)) : desc).trim();
+  r.titulo = limpiarItem(intro.split(/\n|(?<=[.!?])\s/)[0] || '').slice(0, 90);
+  if (mI) {
+    const bloque = desc.slice(iI + mI[0].length, iP > iI ? iP : desc.length);
+    for (let t of bloque.split(/\n|•|·|▪|;|[\p{Extended_Pictographic}\uFE0F]+|\s-\s/u)) {
+      t = t.trim(); if (!t) continue;
+      if (/:$/.test(t) && t.length <= 40) { r.ingr.push('§' + t); continue; }
+      t.split(/,\s+(?=\d)|(?<=\p{L})\s(?=\d+([.,]\d+)?\s?\p{L})/u).filter(x => x && !/^[.,]?\d*$/.test(x)).forEach(x => r.ingr.push(x));
+    }
+  }
+  if (mP) {
+    const bloque = desc.slice(iP + mP[0].length);
+    for (let t of bloque.split(/\n|(?=[\u2460-\u24FF\u2776-\u2793])|\s(?=\d{1,2}[.)]\s)|\s(?=paso\s*\d)/iu)) {
+      t = t.trim(); if (!t) continue;
+      if (esSubtitulo(t)) r.pasos.push('§' + t);
+      else if (esPaso(t)) r.pasos.push(t);
+    }
+  }
+  return r;
+}function frases(texto) {
+  const partes = texto.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s && !RX_ALUCINA.test(s));
+  const out = [];
+  for (const p of partes) { if (out.length && out[out.length - 1].length < 30) out[out.length - 1] += ' ' + p; else out.push(p); }
+  return out;
+}
+const descCompleta = d => d.ingr.filter(t => !t.startsWith('§')).length >= 3 && d.pasos.filter(t => !t.startsWith('§')).length >= 2;
+function montar(desc, ocr, voz) {
+  const ingr = [], pasos = [];
+  const d = leerDescripcion(desc);
+  d.ingr.forEach(t => añadir(ingr, t)); d.pasos.forEach(t => añadir(pasos, t, true));
+  if (descCompleta(d)) { ocr = []; }
+  let modo = null;
+  for (let b of ocr) {
+    let m;
+    if ((m = b.match(RX_HDR_ING))) { modo = 'ingr'; if (!m[2]) continue; b = m[2]; }
+    else if ((m = b.match(RX_HDR_PASOS))) { modo = 'pasos'; if (!m[2]) continue; b = m[2]; }
+    if (esIngrediente(b) || (modo === 'ingr' && b.length < 45 && norm(b).split(' ').length <= 5)) añadir(ingr, b);
+    else if (esPaso(b)) añadir(pasos, b, true);
+  }
+  let notas = frases(voz || '').join(' ');
+  if (pasos.length < 2 && notas) { frases(notas).forEach(f => añadir(pasos, f, true)); notas = ''; }
+  return { titulo: d.titulo, ingr, pasos, notas };
+}
+
+/* ---------- foto ---------- */
+function pintarTira(fotos) {
+  const tira = $('tira'); tira.innerHTML = '';
+  const elegir = (fig, url) => { tira.querySelectorAll('figure').forEach(f => f.classList.remove('sel')); fig.classList.add('sel'); $('rFoto').src = url; $('rFoto').classList.remove('oculto'); };
+  const poner = (url, pie) => {
+    const fig = document.createElement('figure'), img = new Image(), cap = document.createElement('figcaption');
+    img.src = url; cap.textContent = pie; fig.append(img, cap); fig.onclick = () => elegir(fig, url); tira.append(fig); return fig;
+  };
+  let def = null;
+  if (info && info.thumbnail_url) def = [poner(info.thumbnail_url, 'portada'), info.thumbnail_url];
+  const figs = fotos.map(f => [poner(f.url, Math.round(f.t) + ' s'), f.url]);
+  if (!def && figs.length) def = figs[Math.floor((figs.length - 1) * 0.9)];
+  if (def) elegir(...def); else $('rFoto').classList.add('oculto');
+  $('fotosPanel').classList.toggle('oculto', !def);
+}
+
+/* ---------- proceso completo ---------- */
+function rellenarLista(el, items) {
+  el.innerHTML = '';
+  (items.length ? items : ['']).forEach(t => { const li = document.createElement('li'); if (t.startsWith('§')) { li.className = 'sub'; t = t.slice(1); } li.textContent = t; el.append(li); });
+}
+$('btnGo').onclick = async () => {
+  $('btnGo').disabled = true;
+  const avisos = [];
+  try {
+    if (!info && $('link').value.trim()) await buscarInfo();
+    let fotos = [], ocr = [], voz = '';
+    if (!videoFile && !info) throw new Error('pega un link de TikTok o elige un vídeo');
+    // Primero la descripción: si ya trae la receta, no hace falta el vídeo
+    const yaEsta = descCompleta(leerDescripcion(info?.title || ''));
+    if (yaEsta) avisos.push('la receta venía completa en la descripción, así que no ha hecho falta leer ni escuchar el vídeo');
+    if (esApp && !yaEsta && !videoFile && info?.video) {
+      setEstado('La descripción no trae la receta: bajando el vídeo…', null);
+      try { await videoDesdeUrl(await nativo('bajarVideo', info.video), 'tiktok.mp4'); videoDelLink = true; }
+      catch (e) { avisos.push('no se pudo bajar el vídeo: ' + e.message); }
+    }
+    if (!yaEsta && !videoFile && !esApp && !conServidor) {
+      setEstado('La descripción no trae la receta completa. Para leer el vídeo: en TikTok, Compartir → Guardar vídeo; después elígelo en el paso 2 y vuelve a pulsar «Sacar receta».', null);
+      avisos.push('falta el vídeo para leer la pantalla y el audio (paso 2)');
+    }
+    if (videoFile && !(yaEsta && info?.thumbnail_url)) {
+      setEstado('Sacando fotogramas…', 0);
+      try { fotos = await sacarFotogramas(videoFile, +$('optInt').value); } catch (e) { avisos.push('Fotogramas: ' + e.message); }
+    }
+    if (videoFile) {
+      if ($('optOcr').checked && fotos.length && !yaEsta) {
+        try { ocr = await leerPantalla(fotos); } catch (e) { avisos.push('Texto en pantalla: ' + e.message); }
+      }
+      if ($('optAudio').checked && !yaEsta) {
+        try { voz = await escuchar(videoFile); } catch (e) { avisos.push('Audio: ' + (e.message || e)); }
+      }
+    }
+    const desc = info?.title || '';
+    const r = montar(desc, ocr, voz);
+    favActual = null; marcarGuardada(false);
+
+    $('rTitulo').textContent = r.titulo || 'Receta';
+    $('rAutor').textContent = info?.author_name ? 'Receta de ' + info.author_name : '';
+    rellenarLista($('rIngr'), r.ingr);
+    $('rIngr').classList.toggle('cols', r.ingr.length > 8);
+    rellenarLista($('rPasos'), r.pasos);
+    $('rNotas').textContent = r.notas;
+    $('sNotas').classList.toggle('oculto', !r.notas);
+    $('btnNotas').classList.toggle('oculto', !r.notas);
+    $('rFuente').textContent = $('link').value.trim() ? 'Fuente: ' + $('link').value.trim() : '';
+    pintarTira(fotos);
+
+    $('bDesc').textContent = desc || '(nada)';
+    $('bOcr').textContent = ocr.join('\n') || '(nada)';
+    $('bAudio').textContent = voz || '(nada)';
+    ['receta', 'acciones', 'bruto'].forEach(id => $(id).classList.remove('oculto'));
+    setEstado(avisos.length ? '✔ Listo (' + avisos.join(' · ') + '). Revisa la receta.' : '✔ Listo. Revisa la receta y corrige lo que haga falta.', null);
+    $('receta').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    setEstado('Error: ' + (e.message || e), null);
+  } finally { actualizarBoton(); }
+};
+
+$('btnNotas').onclick = () => { $('rNotas').textContent = ''; $('sNotas').classList.add('oculto'); $('btnNotas').classList.add('oculto'); };
+$('btnPdf').onclick = () => {
+  for (const [sec, el] of [['sIngr', 'rIngr'], ['sPasos', 'rPasos'], ['sNotas', 'rNotas']])
+    $(sec).classList.toggle('oculto', !$(el).textContent.trim());
+  const nombre = $('rTitulo').textContent.trim() || 'Receta';
+  if (esApp) { window.Nativo.imprimir(nombre); return; }
+  const t = document.title; document.title = nombre;
+  window.print();
+  document.title = t;
+};
+
+/* ---------- mis recetas (favoritas, guardadas en este navegador) ---------- */
+const CLAVE_FAV = 'recetas-favoritas-v1';
+let favActual = null;   // id de la favorita que se está viendo
+function leerFavs() { try { return JSON.parse(localStorage.getItem(CLAVE_FAV)) || []; } catch { return []; } }
+function guardarFavs(lista) {
+  try { localStorage.setItem(CLAVE_FAV, JSON.stringify(lista)); return true; }
+  catch { alert('No queda sitio para guardar más recetas en este navegador. Haz una copia de seguridad y borra alguna.'); return false; }
+}
+// La foto se guarda como imagen dentro de la receta (los enlaces de TikTok caducan en pocos días)
+function fotoComoDato(src) {
+  return new Promise(ok => {
+    if (!src || src.startsWith('data:')) return ok(src || '');
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const W = Math.min(480, img.naturalWidth), H = Math.round(img.naturalHeight * W / img.naturalWidth);
+        const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+        c.getContext('2d').drawImage(img, 0, 0, W, H);
+        ok(c.toDataURL('image/jpeg', 0.78));
+      } catch { ok(src); }
+    };
+    img.onerror = () => ok(src);
+    img.src = src;
+  });
+}
+const itemsDe = el => [...el.children].map(li => (li.classList.contains('sub') ? '§' : '') + li.textContent.trim()).filter(t => t && t !== '§');
+function pintarFavs() {
+  const q = norm($('favBuscar').value || '');
+  const todas = leerFavs();
+  const lista = todas.filter(r => !q || norm([r.titulo, r.autor, ...(r.ingr || [])].join(' ')).includes(q));
+  $('favVacio').classList.toggle('oculto', todas.length > 0);
+  $('favVacio').textContent = 'Todavía no hay ninguna. Cuando saques una receta, pulsa «★ Guardar en mis recetas».';
+  if (todas.length && !lista.length) { $('favVacio').textContent = 'Ninguna receta coincide con la búsqueda.'; $('favVacio').classList.remove('oculto'); }
+  const cont = $('favLista'); cont.innerHTML = '';
+  for (const r of lista) {
+    const b = document.createElement('button'); b.className = 'fav'; b.type = 'button';
+    if (r.foto) { const img = new Image(); img.src = r.foto; img.alt = ''; img.onerror = () => img.replaceWith(Object.assign(document.createElement('div'), { className: 'sinfoto' })); b.append(img); }
+    else b.append(Object.assign(document.createElement('div'), { className: 'sinfoto' }));
+    b.append(Object.assign(document.createElement('span'), { textContent: r.titulo || 'Receta' }));
+    b.append(Object.assign(document.createElement('small'), { textContent: (r.autor ? r.autor + ' · ' : '') + new Date(r.fecha).toLocaleDateString('es-ES') }));
+    b.onclick = () => abrirFav(r.id);
+    cont.append(b);
+  }
+}
+function abrirFav(id) {
+  const r = leerFavs().find(x => x.id === id);
+  if (!r) return;
+  favActual = id;
+  $('rTitulo').textContent = r.titulo || 'Receta';
+  $('rAutor').textContent = r.autor ? 'Receta de ' + r.autor : '';
+  if (r.foto) { $('rFoto').src = r.foto; $('rFoto').classList.remove('oculto'); } else $('rFoto').classList.add('oculto');
+  rellenarLista($('rIngr'), r.ingr || []);
+  $('rIngr').classList.toggle('cols', (r.ingr || []).length > 8);
+  rellenarLista($('rPasos'), r.pasos || []);
+  $('rNotas').textContent = r.notas || '';
+  $('sNotas').classList.toggle('oculto', !r.notas);
+  $('btnNotas').classList.toggle('oculto', !r.notas);
+  $('rFuente').textContent = r.fuente ? 'Fuente: ' + r.fuente : '';
+  ['sIngr', 'sPasos'].forEach(s => $(s).classList.remove('oculto'));
+  ['receta', 'acciones'].forEach(i => $(i).classList.remove('oculto'));
+  ['fotosPanel', 'bruto'].forEach(i => $(i).classList.add('oculto'));
+  marcarGuardada(true);
+  $('receta').scrollIntoView({ behavior: 'smooth' });
+}
+function marcarGuardada(si) {
+  $('btnFav').textContent = si ? '★ Guardar cambios' : '★ Guardar en mis recetas';
+  $('btnFav').classList.remove('hecho');
+  $('btnBorrarFav').classList.toggle('oculto', !si);
+}
+$('btnFav').onclick = async () => {
+  const lista = leerFavs();
+  const fuente = favActual ? (lista.find(x => x.id === favActual) || {}).fuente || '' : $('link').value.trim();
+  // si ya estaba guardada (misma id o mismo link), se actualiza en vez de duplicarla
+  const previa = lista.find(x => x.id === favActual) || (fuente && lista.find(x => x.fuente === fuente));
+  const r = {
+    id: previa ? previa.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    titulo: $('rTitulo').textContent.trim() || 'Receta',
+    autor: $('rAutor').textContent.replace(/^Receta de /, '').trim(),
+    foto: $('rFoto').classList.contains('oculto') ? '' : await fotoComoDato($('rFoto').src),
+    ingr: itemsDe($('rIngr')), pasos: itemsDe($('rPasos')),
+    notas: $('sNotas').classList.contains('oculto') ? '' : $('rNotas').textContent.trim(),
+    fuente, fecha: previa ? previa.fecha : Date.now()
+  };
+  const nueva = previa ? lista.map(x => x.id === r.id ? r : x) : [r, ...lista];
+  if (!guardarFavs(nueva)) return;
+  favActual = r.id;
+  marcarGuardada(true);
+  $('btnFav').textContent = '✔ Guardada'; $('btnFav').classList.add('hecho');
+  setTimeout(() => marcarGuardada(true), 1800);
+  pintarFavs();
+};
+$('btnBorrarFav').onclick = () => {
+  if (!favActual || !confirm('¿Borrar esta receta de tus recetas?')) return;
+  guardarFavs(leerFavs().filter(x => x.id !== favActual));
+  favActual = null; marcarGuardada(false); pintarFavs();
+};
+$('favBuscar').addEventListener('input', pintarFavs);
+$('btnExportar').onclick = () => {
+  const nombre = 'mis-recetas-' + new Date().toLocaleDateString('es-ES').replace(/\//g, '-') + '.json';
+  if (esApp) { alert(window.Nativo.guardarDescarga(nombre, JSON.stringify(leerFavs()))); return; }
+  const blob = new Blob([JSON.stringify(leerFavs())], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: nombre });
+  document.body.append(a); a.click(); a.remove();
+};
+$('btnImportar').onclick = () => $('fileImportar').click();
+$('fileImportar').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const nuevas = JSON.parse(await f.text());
+    if (!Array.isArray(nuevas)) throw new Error('formato');
+    const lista = leerFavs(), ids = new Set(lista.map(x => x.id));
+    const añadidas = nuevas.filter(x => x && x.id && !ids.has(x.id));
+    if (guardarFavs([...añadidas, ...lista])) { pintarFavs(); alert('Recuperadas ' + añadidas.length + ' recetas.'); }
+  } catch { alert('Ese archivo no es una copia de «Mis recetas».'); }
+};
+pintarFavs();
+
+/* ---------- compartir desde TikTok o la galería a la app ---------- */
+window.recibirCompartido = async () => {
+  if (!esApp) return;
+  const txt = window.Nativo.compartido();
+  if (!txt) return;
+  const c = JSON.parse(txt);
+  try {
+    if (c.tipo === 'link') {
+      const m = c.valor.match(/https?:\/\/\S*tiktok\.com\/\S*/i);
+      if (!m) { setEstado('Lo compartido no trae un link de TikTok.', null); return; }
+      $('link').value = m[0]; $('link').dispatchEvent(new Event('input'));
+    } else if (c.tipo === 'video') {
+      setEstado('Abriendo el vídeo compartido…', null);
+      await videoDesdeUrl(await nativo('copiarVideo', c.valor), 'compartido.mp4');
+    }
+    if (!$('btnGo').disabled) $('btnGo').click();
+  } catch (e) { setEstado('Error: ' + e.message, null); }
+};
+window.recibirCompartido();
+</script>
+</body>
+</html>
