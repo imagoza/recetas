@@ -92,6 +92,9 @@ h2{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 12px;letter-spacin
 @media (max-width:420px){#nav a{padding:10px 12px;font-size:13px;gap:6px}}@media (max-width:350px){#nav a span.t{display:none}}
 
 /* toast */
+#pdfListo{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:45;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:22px;background:var(--sup);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#pdfListo[hidden]{display:none}
+#pdfListo b{font-size:16px}
 #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:40;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;max-width:min(90vw,420px);text-align:center;transition:.25s}
 #toast.ver{opacity:1;transform:translate(-50%,0)}
 
@@ -467,6 +470,7 @@ li.sub::before{display:none!important}
   <a href="#mis" data-v="mis"><svg class="i"><use href="#i-libro"/></svg><span class="t">Mis recetas</span></a>
   <a href="#compra" data-v="compra"><svg class="i"><use href="#i-carro"/></svg><span class="t">Compra</span><span class="badge" id="compraBadge" hidden></span></a>
 </nav>
+<div id="pdfListo" hidden role="dialog" aria-label="PDF listo"><b>Tu PDF está listo</b><button class="btn-p" id="btnPdfCompartir"><svg class="i"><use href="#i-compartir"/></svg>Guardar o compartir el PDF</button><button class="btn-g" id="btnPdfCerrar">Cerrar</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -1152,14 +1156,133 @@ $('btnGo').onclick = async () => {
 };
 
 /* ---------- PDF ---------- */
-$('btnPdf').onclick = () => {
+/* ---------- PDF ----------
+   En la web el PDF se genera aquí mismo con jsPDF (MIT): window.print() en iPhone no sirve
+   (desde la pantalla de inicio no hace nada y el «guardar como PDF» está escondido).
+   En el móvil se abre el menú de compartir (Guardar en Archivos, WhatsApp…); en el ordenador se descarga. */
+let cargaJsPDF = null;
+function cargarJsPDF() {
+  return cargaJsPDF ||= new Promise((ok, mal) => {
+    if (window.jspdf) return ok(window.jspdf.jsPDF);
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';
+    s.onload = () => ok(window.jspdf.jsPDF);
+    s.onerror = () => { cargaJsPDF = null; mal(new Error('no se pudo cargar el generador de PDF')); };
+    document.head.append(s);
+  });
+}
+// las letras de serie del PDF solo tienen el alfabeto latino: lo demás (emojis…) fuera
+const textoPdf = t => (t || '').replace(/⅓/g, '1/3').replace(/⅔/g, '2/3').replace(/⅛/g, '1/8').replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+  .replace(/[^\u0020-\u007E\u00A0-\u00FF\u2013\u2014\u2022\u2026\u20AC]/g, '').replace(/\s+/g, ' ').trim();
+const medirImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => ok(null); i.src = src; });
+async function hacerPdf() {
+  const jsPDF = await cargarJsPDF();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 16, ANCHO = W - 2 * M, f = factor();
+  const NAR = [228, 87, 46], GRIS = [120, 112, 106], TINTA = [32, 28, 26];
+  let y = M, fotoHasta = 0, colFoto = 0;
+  const sitio = h => { if (y + h > H - M) { doc.addPage(); y = M; fotoHasta = 0; } };
+  const anchoAqui = () => (y < fotoHasta ? ANCHO - colFoto : ANCHO);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...NAR);
+  doc.text('CHUP CHUP', M, y + 3); y += 9;
+  // foto a la derecha
+  const foto = R.foto ? await fotoComoDato(R.foto) : '';
+  if (/^data:image\/(jpeg|png)/.test(foto)) {
+    const d = await medirImg(foto);
+    if (d && d.w) {
+      const fw = 64, fh = Math.min(88, fw * d.h / d.w);
+      try { doc.addImage(foto, /png/.test(foto.slice(0, 20)) ? 'PNG' : 'JPEG', W - M - fw, y, fw, fh); fotoHasta = y + fh + 4; colFoto = fw + 7; } catch { }
+    }
+  }
+  // título, autor, raciones
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(...TINTA);
+  const tit = doc.splitTextToSize(textoPdf(R.titulo || 'Receta'), anchoAqui());
+  doc.text(tit, M, y + 7); y += 7 + (tit.length - 1) * 8.6 + 5;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...GRIS);
+  const pie = [R.autor ? 'Receta de ' + textoPdf(R.autor) : '', 'Para ' + racVista + (racVista == 1 ? ' ración' : ' raciones') + (R.aprox ? ' (aprox.)' : '')].filter(Boolean).join('  ·  ');
+  doc.text(doc.splitTextToSize(pie, anchoAqui()), M, y); y += 9;
+  const cabecera = txt => { sitio(14); y += 2; doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...NAR); doc.text(txt, M, y); y += 2.5; doc.setDrawColor(...NAR); doc.setLineWidth(0.4); doc.line(M, y, M + Math.min(anchoAqui(), 60), y); y += 6; };
+  const sub = txt => { sitio(10); y += 1.5; doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...TINTA); doc.text(doc.splitTextToSize(textoPdf(txt), anchoAqui()), M, y); y += 6; };
+  // ingredientes
+  if (R.ingr.length) {
+    cabecera('INGREDIENTES');
+    for (const t of R.ingr) {
+      if (t.startsWith('§')) { sub(t.slice(1)); continue; }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
+      const lin = doc.splitTextToSize(textoPdf(escalar(t, f, false)), anchoAqui() - 5);
+      sitio(lin.length * 5 + 1.5);
+      doc.setFillColor(...NAR); doc.circle(M + 1.2, y - 1.3, 0.9, 'F');
+      doc.setTextColor(...TINTA); doc.text(lin, M + 5, y); y += lin.length * 5 + 1.5;
+    }
+  }
+  // pasos
+  if (R.pasos.length) {
+    if (y < fotoHasta) y = fotoHasta;
+    cabecera('CÓMO SE HACE');
+    let n = 0;
+    for (const t of R.pasos) {
+      if (t.startsWith('§')) { sub(t.slice(1)); continue; }
+      n++;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
+      const lin = doc.splitTextToSize(textoPdf(escalar(t, f, true)), ANCHO - 10);
+      sitio(lin.length * 5.2 + 3);
+      doc.setFillColor(...NAR); doc.circle(M + 3, y - 1.5, 3, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(255, 255, 255);
+      doc.text(String(n), M + 3, y - 0.4, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(...TINTA);
+      doc.text(lin, M + 10, y); y += lin.length * 5.2 + 3;
+    }
+  }
+  if (R.notas) {
+    if (y < fotoHasta) y = fotoHasta;
+    cabecera('NOTAS');
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRIS);
+    for (const l of doc.splitTextToSize(textoPdf(R.notas), ANCHO)) { sitio(5); doc.text(l, M, y); y += 4.6; }
+  }
+  // enlace al vídeo
+  const vid = enlaceVideo(R.fuente);
+  if (vid) {
+    if (y < fotoHasta) y = fotoHasta;
+    sitio(10); y += 4;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRIS);
+    doc.text('Vídeo original: ', M, y);
+    doc.setTextColor(...NAR); doc.textWithLink(vid.length > 90 ? vid.slice(0, 90) + '…' : vid, M + doc.getTextWidth('Vídeo original: '), y, { url: vid });
+  }
+  doc.setProperties({ title: textoPdf(R.titulo || 'Receta'), creator: 'Chup Chup' });
+  return doc.output('blob');
+}
+const nombrePdf = t => (textoPdf(t).replace(/[\\/:*?"<>|]+/g, '').slice(0, 60).trim() || 'Receta') + '.pdf';
+const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+let pdfFichero = null;
+async function compartirPdf() {
+  try { await navigator.share({ files: [pdfFichero], title: pdfFichero.name.replace(/\.pdf$/, '') }); $('pdfListo').hidden = true; }
+  catch (e) {
+    if (e.name === 'AbortError') return;                       // cerró el menú
+    if (e.name === 'NotAllowedError') { $('pdfListo').hidden = false; return; }   // hay que volver a tocar
+    bajarPdf();
+  }
+}
+function bajarPdf() {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(pdfFichero), download: pdfFichero.name });
+  document.body.append(a); a.click(); a.remove();
+  $('pdfListo').hidden = true;
+}
+$('btnPdf').onclick = async () => {
   if (editando) salirEdicion();
   const nombre = (R && R.titulo) || 'Receta';
   if (esApp) { window.Nativo.imprimir(nombre); return; }
-  const t = document.title; document.title = nombre;
-  window.print();
-  document.title = t;
+  $('btnPdf').disabled = true; aviso('Preparando el PDF…');
+  try {
+    pdfFichero = new File([await hacerPdf()], nombrePdf(nombre), { type: 'application/pdf' });
+    if (esMovil && navigator.canShare && navigator.canShare({ files: [pdfFichero] })) await compartirPdf();
+    else bajarPdf();
+  } catch (e) {
+    aviso('No se pudo crear el PDF (' + e.message + '). Se abre imprimir.');
+    const t = document.title; document.title = nombre; window.print(); setTimeout(() => document.title = t, 3000);
+  } finally { $('btnPdf').disabled = false; }
 };
+$('btnPdfCompartir').onclick = () => compartirPdf();
+$('btnPdfCerrar').onclick = () => { $('pdfListo').hidden = true; };
 
 /* ---------- falta el vídeo: bajarlo con cobalt y seguir solo ---------- */
 const CLAVE_PEND = 'recetas-pendiente';
