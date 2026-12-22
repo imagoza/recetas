@@ -97,6 +97,8 @@ h2{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 12px;letter-spacin
 #pdfListo{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:45;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:22px;background:var(--sup);box-shadow:0 12px 40px rgba(0,0,0,.25)}
 #pdfListo[hidden]{display:none}
 #pdfListo b{font-size:16px}
+#pdfListo [hidden]{display:none}
+#pdfListo .ayuda{margin:0}
 #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:40;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;max-width:min(90vw,420px);text-align:center;transition:.25s}
 #toast.ver{opacity:1;transform:translate(-50%,0)}
 
@@ -402,15 +404,19 @@ li.sub::before{display:none!important}
         <p class="ayuda" id="instalarManual">En Chrome: menú <b>⋮</b> → <b>Instalar aplicación</b> (o «Añadir a pantalla de inicio» → <b>Instalar</b>, no «Crear acceso directo»). Si ya la tenías como acceso directo, bórralo e instálala de nuevo.</p>
       </div>
       <div class="pasosAyuda">
-        <p><b>iPhone:</b> se hace una vez con un Atajo (app «Atajos», viene con el iPhone):</p>
+        <p><b>iPhone:</b> el iPhone no deja que una web salga sola en «Compartir». Hay dos maneras:</p>
+        <p><b>A · Sin preparar nada:</b> en TikTok o YouTube, <b>Compartir → Copiar enlace</b>. Abre Chup Chup y pulsa <b>Pegar</b>.</p>
+        <p><b>B · Con un Atajo</b> (se hace una vez, con la app <b>Atajos</b> que trae el iPhone):</p>
         <ol>
-          <li>Abre <b>Atajos</b> → <b>+</b> y ponle de nombre <b>Chup Chup</b>.</li>
-          <li>Toca <b>ⓘ</b> (abajo) y activa <b>Mostrar en hoja de compartir</b>.</li>
-          <li>Añade la acción <b>Codificar URL</b> (busca «codificar»); como texto, <b>Entrada del atajo</b>.</li>
-          <li>Añade la acción <b>Abrir URL</b> y escribe <code id="urlAtajo">https://imagoza.github.io/recetas/?url=</code> seguido de la variable <b>Texto codificado con URL</b>.</li>
-          <li>Si usas Chup Chup en <b>Chrome</b>, cambia el principio por <code>googlechromes://imagoza.github.io/recetas/?url=</code></li>
+          <li>En Atajos pulsa <b>+</b> (arriba a la derecha).</li>
+          <li>Pulsa <b>ⓘ</b> (abajo) y activa <b>Mostrar en hoja de compartir</b>. Arriba aparecerá «Recibir … de <b>Hoja de compartir</b>»: toca el primer azul y deja marcados al menos <b>URL</b> y <b>Texto</b>.</li>
+          <li>Pulsa <b>Añadir acción</b>, busca <b>Codificar URL</b> y elígela (debe quedar «Codificar <b>Entrada del atajo</b>»).</li>
+          <li>Busca la acción <b>Abrir URL</b> y en su hueco escribe <code id="urlAtajo">https://imagoza.github.io/recetas/?url=</code> y justo detrás toca la variable <b>Texto codificado con URL</b> (aparece encima del teclado).</li>
+          <li>Si usas Chup Chup en <b>Chrome</b>, el principio es <code>googlechromes://imagoza.github.io/recetas/?url=</code></li>
+          <li>Arriba, toca el nombre del atajo → <b>Renombrar</b> → <b>Chup Chup</b>. Pulsa <b>OK</b>.</li>
         </ol>
-        <p class="ayuda">Desde TikTok o YouTube: <b>Compartir → Más → Chup Chup</b>. Las recetas se guardan en el navegador donde se abre (Safari o Chrome), así que usa siempre el mismo. Cuando el atajo funcione, en Atajos puedes pulsar <b>Compartir → Copiar enlace de iCloud</b> y pasárselo a tus amigos para que no tengan que hacerlo.</p>
+        <p class="ayuda"><b>Dónde sale:</b> en TikTok, <b>Compartir → Más</b> (los tres puntos); en YouTube, <b>Compartir → Más</b>. Se abre el menú del iPhone: Chup Chup <b>no</b> está en la fila de apps de arriba, sino en la <b>lista de abajo del todo</b> (desliza hacia arriba). Si no aparece, pulsa <b>Editar acciones</b> al final de esa lista y añádelo a favoritos.</p>
+        <p class="ayuda">Las recetas se guardan en el navegador donde se abren (Safari o Chrome): usa siempre el mismo. Cuando el atajo funcione, en Atajos mantén pulsado → <b>Compartir → Copiar enlace de iCloud</b> y pásaselo a tus amigos para que no tengan que hacerlo.</p>
       </div>
     </details>
 
@@ -532,7 +538,7 @@ li.sub::before{display:none!important}
   <a href="#mis" data-v="mis"><svg class="i"><use href="#i-libro"/></svg><span class="t">Mis recetas</span></a>
   <a href="#compra" data-v="compra"><svg class="i"><use href="#i-carro"/></svg><span class="t">Compra</span><span class="badge" id="compraBadge" hidden></span></a>
 </nav>
-<div id="pdfListo" hidden role="dialog" aria-label="PDF listo"><b>Tu PDF está listo</b><button class="btn-p" id="btnPdfCompartir"><svg class="i"><use href="#i-compartir"/></svg>Guardar o compartir el PDF</button><button class="btn-g" id="btnPdfCerrar">Cerrar</button></div>
+<div id="pdfListo" hidden role="dialog" aria-label="PDF listo"><b>Tu PDF está listo</b><button class="btn-p" id="btnPdfCompartir"><svg class="i"><use href="#i-compartir"/></svg>Guardar o compartir el PDF</button><a class="btn" id="btnPdfAbrir" target="_blank" rel="noopener"><svg class="i"><use href="#i-pdf"/></svg>Abrir el PDF</a><button class="btn" id="btnPdfImprimir">Imprimir o guardar como PDF</button><p class="ayuda" id="pdfNota"></p><button class="btn-g" id="btnPdfCerrar">Cerrar</button></div>
 <div class="hoja" id="hojaGrupos" hidden role="dialog" aria-label="Grupos de la receta">
   <b>Guardar en grupos</b>
   <div id="hgLista"></div>
@@ -1129,6 +1135,8 @@ function abrirReceta(r, raw) {
   $('bruto').hidden = !raw;
   if (raw) { $('bDesc').textContent = raw.desc || '(nada)'; $('bOcr').textContent = raw.ocr || '(nada)'; $('bAudio').textContent = raw.voz || '(nada)'; }
   pintarReceta(); ir('receta');
+  // el generador de PDF se deja cargado: en Safari, si tarda, ya no deja compartir el archivo
+  if (!esApp) setTimeout(() => cargarJsPDF().catch(() => { }), 800);
 }
 $('btnVolver').onclick = () => ir(R && R.favId ? 'mis' : 'nueva');
 $('racMenos').onclick = () => { if (racVista > 1 && !editando) { racVista--; pintarReceta(); } };
@@ -1235,11 +1243,15 @@ let cargaJsPDF = null;
 function cargarJsPDF() {
   return cargaJsPDF ||= new Promise((ok, mal) => {
     if (window.jspdf) return ok(window.jspdf.jsPDF);
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';
-    s.onload = () => ok(window.jspdf.jsPDF);
-    s.onerror = () => { cargaJsPDF = null; mal(new Error('no se pudo cargar el generador de PDF')); };
-    document.head.append(s);
+    const fuentes = ['jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'];
+    const probar = i => {
+      if (i >= fuentes.length) { cargaJsPDF = null; return mal(new Error('no se pudo cargar el generador de PDF')); }
+      const s = document.createElement('script'); s.src = fuentes[i];
+      s.onload = () => window.jspdf ? ok(window.jspdf.jsPDF) : probar(i + 1);
+      s.onerror = () => { s.remove(); probar(i + 1); };
+      document.head.append(s);
+    };
+    probar(0);
   });
 }
 // las letras de serie del PDF solo tienen el alfabeto latino: lo demás (emojis…) fuera
@@ -1324,13 +1336,26 @@ async function hacerPdf() {
 }
 const nombrePdf = t => (textoPdf(t).replace(/[\\/:*?"<>|]+/g, '').slice(0, 60).trim() || 'Receta') + '.pdf';
 const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-let pdfFichero = null;
+let pdfFichero = null, pdfUrl = '';
+const puedeCompartirPdf = () => { try { return !!(pdfFichero && navigator.canShare && navigator.canShare({ files: [pdfFichero] })); } catch { return false; } };
+// En el iPhone (sobre todo en Chrome) a veces no se puede ni compartir el archivo ni descargarlo:
+// se ofrecen las tres salidas y la que funcione.
+function mostrarPdfListo(nota) {
+  const hay = !!pdfFichero;
+  $('btnPdfCompartir').hidden = !puedeCompartirPdf();
+  if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+  pdfUrl = hay ? URL.createObjectURL(pdfFichero) : '';
+  $('btnPdfAbrir').hidden = !hay;
+  if (hay) $('btnPdfAbrir').href = pdfUrl;
+  $('pdfListo').querySelector('b').textContent = hay ? 'Tu PDF está listo' : 'No se pudo crear el PDF';
+  $('pdfNota').textContent = nota || (hay ? '«Abrir el PDF» lo muestra en otra pestaña: desde ahí, botón de compartir → Guardar en Archivos, WhatsApp o Imprimir.' : '');
+  $('pdfListo').hidden = false;
+}
 async function compartirPdf() {
   try { await navigator.share({ files: [pdfFichero], title: pdfFichero.name.replace(/\.pdf$/, '') }); $('pdfListo').hidden = true; }
   catch (e) {
     if (e.name === 'AbortError') return;                       // cerró el menú
-    if (e.name === 'NotAllowedError') { $('pdfListo').hidden = false; return; }   // hay que volver a tocar
-    bajarPdf();
+    mostrarPdfListo(e.name === 'NotAllowedError' ? '' : 'No deja compartirlo (' + (e.name || e.message) + '). Prueba «Abrir el PDF».');
   }
 }
 function bajarPdf() {
@@ -1344,15 +1369,19 @@ $('btnPdf').onclick = async () => {
   if (esApp) { window.Nativo.imprimir(nombre); return; }
   $('btnPdf').disabled = true; aviso('Preparando el PDF…');
   try {
+    pdfFichero = null;
     pdfFichero = new File([await hacerPdf()], nombrePdf(nombre), { type: 'application/pdf' });
-    if (esMovil && navigator.canShare && navigator.canShare({ files: [pdfFichero] })) await compartirPdf();
-    else bajarPdf();
+    if (!esMovil) bajarPdf();
+    else if (puedeCompartirPdf()) await compartirPdf();
+    else mostrarPdfListo();
   } catch (e) {
-    aviso('No se pudo crear el PDF (' + e.message + '). Se abre imprimir.');
-    const t = document.title; document.title = nombre; window.print(); setTimeout(() => document.title = t, 3000);
+    if (esMovil) mostrarPdfListo('Error: ' + (e.message || e) + '. Prueba «Imprimir o guardar como PDF».');
+    else { aviso('No se pudo crear el PDF (' + e.message + '). Se abre imprimir.'); imprimirReceta(); }
   } finally { $('btnPdf').disabled = false; }
 };
 $('btnPdfCompartir').onclick = () => compartirPdf();
+function imprimirReceta() { const t = document.title; document.title = (R && R.titulo) || 'Receta'; window.print(); setTimeout(() => document.title = t, 3000); }
+$('btnPdfImprimir').onclick = () => { $('pdfListo').hidden = true; setTimeout(imprimirReceta, 150); };
 $('btnPdfCerrar').onclick = () => { $('pdfListo').hidden = true; };
 
 /* ---------- falta el vídeo: bajarlo con cobalt y seguir solo ---------- */
