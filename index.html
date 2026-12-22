@@ -566,7 +566,7 @@ async function infoDeYouTube(url) {
   const pagina = /\/shorts\//.test(m[0]) ? 'https://www.youtube.com/shorts/' + id : 'https://www.youtube.com/watch?v=' + id;
   const [oe, html, vertical] = await Promise.all([
     fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(pagina)).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch('https://r.jina.ai/' + pagina, { headers: { 'X-Return-Format': 'html' } }).then(r => r.ok ? r.text() : '').catch(() => ''),
+    fetch('https://r.jina.ai/' + pagina, { headers: { 'X-Return-Format': 'html', 'X-Locale': 'es-ES' } }).then(r => r.ok ? r.text() : '').catch(() => ''),
     fetch('https://i.ytimg.com/vi/' + id + '/oar2.jpg', { method: 'HEAD' }).then(r => r.ok).catch(() => false)
   ]);
   const desc = descDeYouTube(html);
@@ -643,7 +643,7 @@ const RX_UNIDAD = /(\d+([.,/]\d+)?\s?(g|gr|grs|gramos?|kg|kilos?|ml|cl|dl|l|litr
 const RX_CANTIDAD = /^(\d|½|¼|¾|⅓|un |una |unos |unas |medio |media )/;
 const RX_HDR_ING = /^\s*(ingredientes?|ingredients)\b\s*:?\s*(.*)$/i;
 const RX_HDR_PASOS = /^\s*(preparaci[oó]n|elaboraci[oó]n|pasos|instrucciones|modo de preparaci[oó]n|procedimiento|steps|method|directions)\b\s*:?\s*(.*)$/i;
-const RX_ALUCINA = /(amara\.org|subt[ií]tulos (realizados|por)|suscr[ií]b|gracias por ver|thanks for watching|s[ií]gueme|me sigues|dale (al|un) (like|coraz)|le das al coraz|link en (la )?bio|c[oó]digo de descuento)/i;
+const RX_ALUCINA = /(amara\.org|subt[ií]tulos (realizados|por)|suscr[ií]b|gracias por ver|thanks for watching|s[ií]gueme|me sigues|dale (al|un) (like|coraz)|le das al coraz|link en (la )?bio|c[oó]digo de descuento|gracias por tu apoyo|me cuentas|cu[eé]ntame|d[eé]jame (en los |un )?coment|let me know|thank you|thanks for)/i;
 
 function esIngrediente(t) {
   const n = norm(t), palabras = n.split(' ').length;
@@ -773,8 +773,8 @@ async function escuchar(file) {
 }
 
 /* ---------- 4. montar la receta ---------- */
-const RX_D_ING = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s]*(ingredientes?|ingredients)(?:[ \t]+[^\n:.]{1,30}(?=:))?\s*:?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d•\-])/iu;
-const RX_D_PASOS = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s]*(preparaci[oó]n|elaboraci[oó]n|paso a paso|pasos|instrucciones|modo de preparaci[oó]n|procedimiento|steps|method|directions)(?:[ \t]+[^\n:.]{1,30}(?=:))?\s*:?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d\u2460-\u24FF\u2776-\u2793•\-])/iu;
+const RX_D_ING = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s•·▪►*]*(ingredientes?|ingredients)(?:[ \t]+[^\n:.]{1,30}(?=:))?\s*:?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d•\-])/iu;
+const RX_D_PASOS = /(?:^|\n|[.!]\s+)[\p{Extended_Pictographic}\uFE0F\s•·▪►*]*(preparaci[oó]n|elaboraci[oó]n|paso a paso|pasos|instrucciones|modo de preparaci[oó]n|procedimiento|steps|method|directions)(?:[ \t]+[^\n:.]{1,30}(?=:))?\s*:?[ \t]*(?=\n|$|[\p{Extended_Pictographic}\d\u2460-\u24FF\u2776-\u2793•\-])/iu;
 const esSubtitulo = t => { const s = limpiarItem(t); return s.length > 2 && s.length <= 40 && norm(s).split(' ').length <= 5 && !/\d/.test(s) && !/[.,]$/.test(s); };
 function leerDescripcion(desc) {
   const r = { titulo: '', ingr: [], pasos: [] };
@@ -793,9 +793,13 @@ function leerDescripcion(desc) {
     for (let t of bloque.split(/\n|•|·|▪|;|[\p{Extended_Pictographic}\uFE0F]+|\s-\s/u)) {
       t = t.trim(); if (!t) continue;
       const numerado = /^(paso\s*)?\d{1,2}\s*[.)]\s+\S|^[\u2460-\u24FF\u2776-\u2793]/iu.test(t);
-      if (!mP && numerado && t.length >= 20 && norm(t).split(' ').length >= 4) enPasos = true;
-      if (enPasos) { if (numerado) r.pasos.push(t); continue; }
+      // …o párrafos largos de frases enteras («Lava bien las patatas… Retira y reserva.»)
+      const parrafo = t.length >= 90 && /[.!](\s|$)/.test(t) && !/^\d/.test(t);
+      if (!mP && ((numerado && t.length >= 20 && norm(t).split(' ').length >= 4) || parrafo)) enPasos = true;
+      if (enPasos) { if ((numerado || parrafo) && !RX_ALUCINA.test(t)) r.pasos.push(...(parrafo && !numerado && t.length > 160 ? t.split(/(?<=[.!])\s+(?=\p{Lu})/u) : [t])); continue; }
       if (/:$/.test(t) && t.length <= 40) { r.ingr.push('§' + t); continue; }
+      // «(al gusto)» suelto tras un emoji: va con el ingrediente de antes
+      if (/^\(.{1,40}\)$/.test(t) && r.ingr.length && !r.ingr[r.ingr.length - 1].startsWith('§')) { r.ingr[r.ingr.length - 1] += ' ' + t; continue; }
       (/^(\(|nota\b)/i.test(t) ? [t] : t.split(/,\s+(?=\d)|(?<=\p{L})\s(?=\d+([.,]\d+)?\s?\p{L})/u)).filter(x => x && !/^[.,]?\d*$/.test(x)).forEach(x => r.ingr.push(x));
     }
   }
