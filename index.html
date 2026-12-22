@@ -346,6 +346,7 @@ li.sub::before{display:none!important}
       <button class="btn" id="btnImportar">Recuperar copia</button>
       <input type="file" id="fileImportar" accept=".json,application/json,text/plain" hidden>
     </div>
+    <p class="ayuda" id="version"></p>
     <p class="ayuda">Las recetas se guardan en este aparato. En iPhone, abre la web desde el icono de la pantalla de inicio para que no se borren.</p>
   </section>
 
@@ -1206,7 +1207,8 @@ $('btnGo').onclick = async () => {
   $('btnGo').disabled = true;
   const avisos = [];
   try {
-    if (!info && $('link').value.trim()) await buscarInfo();
+    // una descripción recuperada de antes se vuelve a leer (puede venir de un intento que falló)
+    if ((!info || info.guardada) && $('link').value.trim()) await buscarInfo();
     let fotos = [], ocr = [], voz = '';
     if (!videoFile && !info) throw new Error('pega un enlace de TikTok o YouTube, o elige un vídeo');
     // Primero la descripción: si ya trae la receta, no hace falta el vídeo
@@ -1961,6 +1963,67 @@ $('dropFoto').ondragover = e => { e.preventDefault(); $('dropFoto').classList.ad
 $('dropFoto').ondragleave = () => $('dropFoto').classList.remove('over');
 $('dropFoto').ondrop = e => { e.preventDefault(); $('dropFoto').classList.remove('over'); recetaDeFotos([...e.dataTransfer.files]); };
 
+/* ---------- diagnóstico: abrir la web con ?prueba ----------
+   Pasa por el lector recetas reales y compara con lo que sale en el ordenador; prueba también jina y tikwm. */
+const VERSION = '2026-12-22 d';
+$('version').textContent = 'Versión ' + VERSION;
+window.__lector = leerDescripcion;
+async function diagnostico() {
+  const caja = document.createElement('div');
+  caja.style.cssText = 'position:fixed;inset:0;z-index:99;overflow:auto;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 16px 40px';
+  const pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;font:13px/1.45 ui-monospace,Menlo,monospace;margin:0';
+  const cerrar = Object.assign(document.createElement('button'), { className: 'btn', textContent: 'Cerrar diagnóstico' });
+  cerrar.onclick = () => { caja.remove(); history.replaceState(null, '', location.pathname + location.hash); };
+  caja.append(pre, cerrar); document.body.append(caja);
+  const out = t => { pre.textContent += t + '\n'; };
+  out('CHUP CHUP · diagnóstico · versión ' + VERSION);
+  out(navigator.userAgent);
+  out('');
+  try {
+    const p = await (await fetch('prueba.json?v=' + Date.now(), { cache: 'no-store' })).json();
+    let bien = 0; const fallos = [];
+    for (const c of p.casos) {
+      let d; try { d = leerDescripcion(c.desc); } catch (e) { fallos.push(c.nombre + ': ERROR ' + e.message); continue; }
+      const a = JSON.stringify([d.titulo, d.ingr, d.pasos]), b = JSON.stringify([c.titulo, c.ingr, c.pasos]);
+      if (a === b) { bien++; continue; }
+      let det = c.nombre + ': ' + d.ingr.length + '/' + c.ingr.length + ' ingr, ' + d.pasos.length + '/' + c.pasos.length + ' pasos';
+      if (d.titulo !== c.titulo) det += '\n   título: «' + d.titulo + '» ≠ «' + c.titulo + '»';
+      for (const [k, x, y] of [['ingr', d.ingr, c.ingr], ['paso', d.pasos, c.pasos]]) {
+        const i = x.findIndex((t, j) => t !== y[j]); const j = i < 0 && x.length !== y.length ? Math.min(x.length, y.length) : i;
+        if (j >= 0) det += '\n   ' + k + ' ' + (j + 1) + ': «' + (x[j] || '—').slice(0, 80) + '» ≠ «' + (y[j] || '—').slice(0, 80) + '»';
+      }
+      fallos.push(det);
+    }
+    out('LECTOR: ' + bien + ' de ' + p.casos.length + ' recetas iguales que en el ordenador');
+    fallos.slice(0, 6).forEach(f => out('✖ ' + f));
+    if (fallos.length > 6) out('… y ' + (fallos.length - 6) + ' más');
+  } catch (e) { out('LECTOR: no se pudo hacer la prueba (' + e.message + ')'); }
+  out('');
+  const enlace = 'https://vm.tiktok.com/ZGdXv3ddn/';
+  try {
+    const t0 = Date.now(), r = await fetch('https://r.jina.ai/' + enlace, { headers: { 'X-Return-Format': 'html' } });
+    const html = await r.text(), j = html.match(/<script[^>]*id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+    let t = null; try { t = j ? infoDeTikTok(j[1]).title : null; } catch { }
+    out('JINA: respuesta ' + r.status + ', descripción ' + (t == null ? 'NO ENCONTRADA' : t.length + ' letras') + ' (' + (Date.now() - t0) + ' ms)');
+    if (t != null) { const d = leerDescripcion(t); out('   carrilleras desde jina: ' + d.ingr.length + ' ingredientes, ' + d.pasos.length + ' pasos'); }
+  } catch (e) { out('JINA: FALLA (' + e.message + ')'); }
+  try {
+    const t0 = Date.now(), i = await infoDeTikwm(enlace);
+    out('TIKWM: descripción ' + i.title.length + ' letras, vídeo ' + (i.videoWeb ? 'sí' : 'no') + ' (' + (Date.now() - t0) + ' ms)');
+    const d = leerDescripcion(i.title);
+    out('   carrilleras desde tikwm: ' + d.ingr.length + ' ingredientes, ' + d.pasos.length + ' pasos (en el ordenador: 22 y 14)');
+  } catch (e) { out('TIKWM: FALLA (' + e.message + ')'); }
+  out('');
+  try {
+    const pend = JSON.parse(localStorage.getItem(CLAVE_PEND) || 'null');
+    out('PENDIENTE: ' + (pend ? (pend.link + ' · ' + Math.round((Date.now() - pend.ts) / 60000) + ' min · descripción ' + ((pend.info && pend.info.title) || '').length + ' letras') : 'nada'));
+  } catch (e) { out('PENDIENTE: ilegible'); }
+  out('Guardadas: ' + leerFavs().length + ' · modo app: ' + !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone));
+  out('');
+  out('Haz una captura de esta pantalla y mándasela a Imanol.');
+}
+if (new URLSearchParams(location.search).has('prueba')) setTimeout(diagnostico, 300);
+
 /* ---------- arranque ---------- */
 mostrarVista();
 contarCompra();
@@ -1971,7 +2034,7 @@ if (!esApp && !conServidor && !llegoCompartido) {
   try {
     const p = JSON.parse(localStorage.getItem(CLAVE_PEND));
     if (p && p.link && Date.now() - p.ts < 3600e3) {
-      $('link').value = p.link; info = p.info; actualizarBoton();
+      $('link').value = p.link; info = p.info ? { ...p.info, guardada: true } : null; actualizarBoton();
       mostrarEsperaVideo(true);
       $('btnElegir').classList.add('pulso');
       $('infoBox').textContent = '↺ Pendiente: ' + ((p.info && p.info.title) || p.link).slice(0, 120);
