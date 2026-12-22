@@ -8,6 +8,7 @@
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icono-192.png" sizes="192x192" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chup Chup">
@@ -21,6 +22,7 @@
      escuchan el audio. Todo se ejecuta en el aparato; el vídeo no se sube a ningún sitio. -->
 <script>
 /* Si algo impide arrancar la página (navegador antiguo, bloqueador…), se dice en pantalla en vez de quedarse en blanco */
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; document.dispatchEvent(new Event('bip')); });
 (function () {
   function avisar(txt) {
     var pon = function () {
@@ -122,9 +124,14 @@ h2{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 12px;letter-spacin
 @media (min-width:600px){.espera .fila{grid-template-columns:1fr 1fr}}
 .pulso{animation:pulso 1.2s ease-in-out infinite}
 @keyframes pulso{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 25%,transparent)}}
-#drop{border:2px dashed var(--lin);border-radius:16px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
-#drop.over{border-color:var(--acc);background:var(--accSuave)}
-#drop b{color:var(--ink)}
+#drop,#dropFoto{border:2px dashed var(--lin);border-radius:16px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
+#dropFoto.over,#drop.over{border-color:var(--acc);background:var(--accSuave)}
+#drop b,#dropFoto b{color:var(--ink)}
+.pasosAyuda{margin-top:14px}
+.pasosAyuda p{margin:0 0 8px}
+.pasosAyuda ol{margin:0;padding-left:22px;display:grid;gap:6px;font-size:15px}
+.pasosAyuda code{font-size:12.5px;background:var(--sup2);border:1px solid var(--lin);border-radius:6px;padding:1px 5px;word-break:break-all}
+.pasosAyuda .btn-p{margin:4px 0 2px}
 details.card summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details.card summary::after{content:"+";font-size:22px;color:var(--mut)}
 details[open].card summary::after{content:"−"}
@@ -203,6 +210,24 @@ li.sub::before{display:none!important}
 
 /* ---- Compra ---- */
 #compraRecetas{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+.grupos{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:-4px 0 6px;scrollbar-width:none}
+.grupos::-webkit-scrollbar{display:none}
+.grupos button{flex:0 0 auto;border:1px solid var(--lin);background:var(--sup);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.grupos button small{color:var(--mut);font-weight:600;margin-left:5px}
+.grupos button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grupos button[aria-selected=true] small{color:inherit;opacity:.7}
+.grupos .nuevoG{border-style:dashed;color:var(--mut)}
+.grupoAcc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.grupoAcc .btn,.grupoAcc .btn-g{min-height:38px;font-size:14px}.grupoAcc .btn-g{padding:0 8px}
+.hoja{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:46;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:22px;background:var(--sup);border:1px solid var(--lin);box-shadow:0 12px 40px rgba(0,0,0,.3);max-height:70vh;overflow:auto}
+.hoja[hidden]{display:none}
+.hoja>b{font-size:17px}
+.hoja .campo{background:var(--sup2);border:1px solid var(--lin)}
+.hoja .campo input{color:var(--ink)}
+#hgLista{display:grid;gap:2px}
+#hgLista label{display:flex;align-items:center;gap:12px;padding:10px 4px;font-weight:600;border-bottom:1px solid var(--lin);cursor:pointer}
+#hgLista input{width:22px;height:22px;accent-color:var(--acc)}
+#hgLista p{margin:0;color:var(--mut);font-size:14px}
 .chipR{display:inline-flex;align-items:center;gap:6px;padding:7px 8px 7px 14px;border-radius:999px;background:var(--sup);border:1px solid var(--lin);font-weight:600;font-size:14px}
 .chipR button{border:0;background:var(--sup2);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
 .chipR button svg{width:14px;height:14px}
@@ -252,7 +277,7 @@ li.sub::before{display:none!important}
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff;color:#111}
-  #nav,#toast,#timers,#cocina,.top,.fotoPlay,.vista:not(#v-receta),.acciones,.volver,.stepper,#editPanel,#bruto,.editaAviso,.chipT{display:none!important}
+  .hoja,#nav,#toast,#timers,#cocina,.top,.fotoPlay,.vista:not(#v-receta),.acciones,.volver,.stepper,#editPanel,#bruto,.editaAviso,.chipT{display:none!important}
   .app{padding:0;max-width:none}
   .r-grid{display:block}
   .r-foto{float:right;width:62mm;margin:0 0 6mm 8mm;box-shadow:none;border-radius:8px}
@@ -277,6 +302,8 @@ li.sub::before{display:none!important}
   <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></symbol>
   <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
   <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
   <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
   <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -299,6 +326,12 @@ li.sub::before{display:none!important}
       <h1>Mis recetas</h1>
       <label class="buscar"><svg class="i mut"><use href="#i-lupa"/></svg><input type="search" id="favBuscar" placeholder="Buscar por nombre o ingrediente" aria-label="Buscar"></label>
     </div>
+    <div class="grupos" id="grupos" role="tablist" aria-label="Grupos"></div>
+    <div class="grupoAcc" id="grupoAcc" hidden>
+      <button class="btn" id="btnEnviarGrupo"><svg class="i"><use href="#i-compartir"/></svg>Enviar este grupo</button>
+      <button class="btn-g" id="btnRenombrarGrupo">Cambiar nombre</button>
+      <button class="btn-g" id="btnBorrarGrupo">Borrar grupo</button>
+    </div>
     <div id="favLista"></div>
     <div class="card vacio" id="favVacio">
       <div class="olla"><svg class="i"><use href="#i-olla"/></svg></div>
@@ -309,7 +342,7 @@ li.sub::before{display:none!important}
     <div class="pieMis">
       <button class="btn" id="btnExportar">Copia de seguridad</button>
       <button class="btn" id="btnImportar">Recuperar copia</button>
-      <input type="file" id="fileImportar" accept=".json,application/json" hidden>
+      <input type="file" id="fileImportar" accept=".json,application/json,text/plain" hidden>
     </div>
     <p class="ayuda">Las recetas se guardan en este aparato. En iPhone, abre la web desde el icono de la pantalla de inicio para que no se borren.</p>
   </section>
@@ -354,6 +387,33 @@ li.sub::before{display:none!important}
       <p class="ayuda solo-web">Solo hace falta si la descripción no trae la receta. En TikTok: <i>Compartir → Guardar vídeo</i>. Si no deja, usa <a href="https://cobalt.tools" target="_blank" rel="noopener">cobalt.tools</a> (gratis y de código abierto).</p>
     </div>
 
+    <div class="card">
+      <h2>¿RECETA DE UN LIBRO O UNA CAPTURA?</h2>
+      <div id="dropFoto"><svg class="i"><use href="#i-camara"/></svg><span><b>Haz o elige fotos</b> de la receta</span></div>
+      <input type="file" id="fileFoto" accept="image/*" multiple hidden>
+      <p class="ayuda">Una foto de un libro, una revista, una nota o una captura de pantalla. Si la receta ocupa dos páginas, elige las dos fotos a la vez. Saca la foto recta y con buena luz.</p>
+    </div>
+
+    <details class="card" id="ayudaCompartir">
+      <summary>Mandar vídeos a Chup Chup desde «Compartir»</summary>
+      <div class="pasosAyuda" id="ayudaAndroid">
+        <p><b>Android:</b> instala Chup Chup como app y aparecerá en el menú «Compartir» de TikTok y YouTube.</p>
+        <button class="btn-p" id="btnInstalar" hidden><svg class="i"><use href="#i-mas"/></svg>Instalar Chup Chup</button>
+        <p class="ayuda" id="instalarManual">En Chrome: menú <b>⋮</b> → <b>Instalar aplicación</b> (o «Añadir a pantalla de inicio» → <b>Instalar</b>, no «Crear acceso directo»). Si ya la tenías como acceso directo, bórralo e instálala de nuevo.</p>
+      </div>
+      <div class="pasosAyuda">
+        <p><b>iPhone:</b> se hace una vez con un Atajo (app «Atajos», viene con el iPhone):</p>
+        <ol>
+          <li>Abre <b>Atajos</b> → <b>+</b> y ponle de nombre <b>Chup Chup</b>.</li>
+          <li>Toca <b>ⓘ</b> (abajo) y activa <b>Mostrar en hoja de compartir</b>.</li>
+          <li>Añade la acción <b>Codificar URL</b> (busca «codificar»); como texto, <b>Entrada del atajo</b>.</li>
+          <li>Añade la acción <b>Abrir URL</b> y escribe <code id="urlAtajo">https://imagoza.github.io/recetas/?url=</code> seguido de la variable <b>Texto codificado con URL</b>.</li>
+          <li>Si usas Chup Chup en <b>Chrome</b>, cambia el principio por <code>googlechromes://imagoza.github.io/recetas/?url=</code></li>
+        </ol>
+        <p class="ayuda">Desde TikTok o YouTube: <b>Compartir → Más → Chup Chup</b>. Las recetas se guardan en el navegador donde se abre (Safari o Chrome), así que usa siempre el mismo. Cuando el atajo funcione, en Atajos puedes pulsar <b>Compartir → Copiar enlace de iCloud</b> y pasárselo a tus amigos para que no tengan que hacerlo.</p>
+      </div>
+    </details>
+
     <details class="card">
       <summary>Opciones de lectura del vídeo</summary>
       <div class="opts">
@@ -380,6 +440,8 @@ li.sub::before{display:none!important}
           <button class="btn-p" id="btnCocinar"><svg class="i"><use href="#i-play"/></svg>Cocinar paso a paso</button>
           <button class="btn" id="btnFav"><svg class="i"><use href="#i-estrella"/></svg><span>Guardar</span></button>
           <button class="btn" id="btnCompra"><svg class="i"><use href="#i-carro"/></svg><span>A la compra</span></button>
+          <button class="btn" id="btnGrupos"><svg class="i"><use href="#i-carpeta"/></svg><span>Grupos</span></button>
+          <button class="btn" id="btnEnviar"><svg class="i"><use href="#i-compartir"/></svg>Enviar</button>
           <a class="btn" id="btnVideo" target="_blank" rel="noopener" hidden><svg class="i"><use href="#i-video"/></svg>Vídeo</a>
           <button class="btn" id="btnPdf"><svg class="i"><use href="#i-pdf"/></svg>PDF</button>
           <button class="btn" id="btnEditar"><svg class="i"><use href="#i-lapiz"/></svg><span>Editar</span></button>
@@ -471,6 +533,12 @@ li.sub::before{display:none!important}
   <a href="#compra" data-v="compra"><svg class="i"><use href="#i-carro"/></svg><span class="t">Compra</span><span class="badge" id="compraBadge" hidden></span></a>
 </nav>
 <div id="pdfListo" hidden role="dialog" aria-label="PDF listo"><b>Tu PDF está listo</b><button class="btn-p" id="btnPdfCompartir"><svg class="i"><use href="#i-compartir"/></svg>Guardar o compartir el PDF</button><button class="btn-g" id="btnPdfCerrar">Cerrar</button></div>
+<div class="hoja" id="hojaGrupos" hidden role="dialog" aria-label="Grupos de la receta">
+  <b>Guardar en grupos</b>
+  <div id="hgLista"></div>
+  <div class="campo"><input type="text" id="hgNuevo" maxlength="40" placeholder="Nuevo grupo (p. ej. Cenas rápidas)" aria-label="Nombre del grupo nuevo"><button class="btn-g" id="hgCrear">Crear</button></div>
+  <button class="btn-p" id="hgListo">Listo</button>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -496,10 +564,13 @@ async function videoDesdeUrl(u, nombre) {
 /* ---------- navegación entre pantallas ---------- */
 const VISTAS = ['mis', 'nueva', 'receta', 'compra'];
 function mostrarVista() {
+  const compartida = location.hash.startsWith('#r=') ? location.hash.slice(3) : '';
+  if (compartida) { history.replaceState(null, '', location.pathname + location.search + '#nueva'); recibirReceta(compartida); }
   let v = location.hash.slice(1);
   if (!VISTAS.includes(v)) v = leerFavs().length ? 'mis' : 'nueva';
   if (v === 'receta' && !R) { v = 'mis'; history.replaceState(null, '', '#mis'); }
   if (v !== 'receta' && editando) salirEdicion();
+  $('hojaGrupos').hidden = true;
   VISTAS.forEach(x => $('v-' + x).hidden = x !== v);
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === v));
   if (v === 'compra') pintarCompra();
@@ -1049,7 +1120,7 @@ function pintarReceta() {
   $('rFuente').innerHTML = '';
   if (vid) { const a = document.createElement('a'); a.href = vid; a.target = '_blank'; a.rel = 'noopener'; a.textContent = a.href; $('rFuente').append('Vídeo original: ', a); }
   $('btnCocinar').disabled = !R.pasos.some(t => !t.startsWith('§'));
-  marcarGuardada();
+  marcarGuardada(); pintarBotonGrupos();
 }
 function abrirReceta(r, raw) {
   R = r; racVista = r.raciones || 4; editando = false;
@@ -1353,7 +1424,7 @@ async function guardarFav(silencio) {
   const lista = leerFavs();
   const previa = lista.find(x => x.id === R.favId) || (R.fuente && lista.find(x => x.fuente === R.fuente));
   R.foto = await fotoComoDato(R.foto);
-  const g = { id: previa ? previa.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), titulo: R.titulo, autor: R.autor, foto: R.foto, ingr: R.ingr, pasos: R.pasos, notas: R.notas, fuente: R.fuente, raciones: R.raciones, aprox: R.aprox, fecha: previa ? previa.fecha : Date.now() };
+  const g = { id: previa ? previa.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), titulo: R.titulo, autor: R.autor, foto: R.foto, ingr: R.ingr, pasos: R.pasos, notas: R.notas, fuente: R.fuente, raciones: R.raciones, aprox: R.aprox, grupos: R.grupos || (previa && previa.grupos) || [], fecha: previa ? previa.fecha : Date.now() };
   if (!guardarFavs(previa ? lista.map(x => x.id === g.id ? g : x) : [g, ...lista])) return;
   R.favId = g.id; marcarGuardada();
   if (!silencio) aviso('Guardada en Mis recetas');
@@ -1376,12 +1447,19 @@ $('btnBorrarFav').onclick = () => {
   editando = false; aviso('Receta borrada'); ir('mis');
 };
 function pintarFavs() {
-  const q = norm($('favBuscar').value || '');
+  // varias palabras: tienen que estar todas («pollo limón»)
+  const qs = norm($('favBuscar').value || '').split(' ').filter(Boolean);
   const todas = leerFavs();
-  const lista = todas.filter(r => !q || norm([r.titulo, r.autor, ...(r.ingr || [])].join(' ')).includes(q));
+  pintarGrupos(todas);
+  const enGrupo = grupoSel ? todas.filter(r => (r.grupos || []).includes(grupoSel)) : todas;
+  const lista = enGrupo.filter(r => { const txt = norm([r.titulo, r.autor, ...(r.grupos || []), ...(r.ingr || [])].join(' ')); return qs.every(w => txt.includes(w)); });
   $('favVacio').hidden = todas.length > 0;
   const cont = $('favLista'); cont.innerHTML = '';
-  if (todas.length && !lista.length) { const p = document.createElement('p'); p.className = 'mut'; p.textContent = 'Ninguna receta coincide con la búsqueda.'; cont.append(p); }
+  if (todas.length && !lista.length) {
+    const p = document.createElement('p'); p.className = 'mut';
+    p.textContent = qs.length ? 'Ninguna receta coincide con la búsqueda.' : 'Este grupo está vacío. Abre una receta y pulsa «Grupos» para meterla aquí.';
+    cont.append(p);
+  }
   for (const r of lista) {
     const b = document.createElement('button'); b.className = 'fav'; b.type = 'button';
     const sin = () => { const d = document.createElement('div'); d.className = 'sinfoto'; d.innerHTML = '<svg class="i" style="width:40px;height:40px"><use href="#i-olla"/></svg>'; return d; };
@@ -1405,11 +1483,19 @@ $('fileImportar').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   try {
-    const nuevas = JSON.parse(await f.text());
+    let nuevas = JSON.parse(await f.text());
+    if (nuevas && !Array.isArray(nuevas) && Array.isArray(nuevas.recetas)) nuevas = nuevas.recetas;
     if (!Array.isArray(nuevas)) throw new Error('formato');
-    const lista = leerFavs(), ids = new Set(lista.map(x => x.id));
-    const añadidas = nuevas.filter(x => x && x.id && !ids.has(x.id));
-    if (guardarFavs([...añadidas, ...lista])) { pintarFavs(); aviso('Recuperadas ' + añadidas.length + ' recetas'); }
+    const lista = leerFavs(), porId = new Map(lista.map(x => [x.id, x]));
+    const añadidas = nuevas.filter(x => x && x.id && !porId.has(x.id));
+    // si ya la tenías, se le suman los grupos que traiga
+    for (const x of nuevas) { const y = x && porId.get(x.id); if (y && x.grupos) y.grupos = [...new Set([...(y.grupos || []), ...x.grupos])]; }
+    const nombres = nuevas.flatMap(x => (x && x.grupos) || []);
+    if (guardarFavs([...añadidas, ...lista])) {
+      guardarGrupos([...leerGrupos(), ...nombres]);
+      if (nombres.length && nuevas.every(x => (x.grupos || []).includes(nombres[0]))) grupoSel = nombres[0];
+      pintarFavs(); aviso(añadidas.length === 1 ? 'Añadida 1 receta' : 'Añadidas ' + añadidas.length + ' recetas');
+    }
   } catch { aviso('Ese archivo no es una copia de Mis recetas'); }
 };
 
@@ -1516,6 +1602,8 @@ window.recibirCompartido = async () => {
   ir('nueva');
   try {
     if (c.tipo === 'link') {
+      const mr = c.valor.match(/#r=([\w-]+)/);
+      if (mr) { recibirReceta(mr[1]); return; }
       const m = c.valor.match(RX_TT) || c.valor.match(RX_YT);
       if (!m) { aviso('Lo compartido no trae un enlace de TikTok ni de YouTube'); return; }
       $('link').value = m[0]; $('link').dispatchEvent(new Event('input'));
@@ -1527,11 +1615,283 @@ window.recibirCompartido = async () => {
   } catch (e) { setEstado('Error: ' + e.message, 0); }
 };
 
+/* ---------- grupos de recetas (los que quieras: «Cenas», «Navidad»…) ---------- */
+const CLAVE_GRUPOS = 'recetas-grupos-v1';
+let grupoSel = '';
+function leerGrupos() {
+  let g = []; try { g = JSON.parse(localStorage.getItem(CLAVE_GRUPOS)) || []; } catch { }
+  return [...new Set([...g, ...leerFavs().flatMap(r => r.grupos || [])])];
+}
+function guardarGrupos(l) { try { localStorage.setItem(CLAVE_GRUPOS, JSON.stringify([...new Set(l.map(x => x.trim()).filter(Boolean))])); } catch { } }
+const limpiarNombre = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+function nuevoGrupo(nombre) {
+  nombre = limpiarNombre(nombre);
+  if (!nombre) return '';
+  const ya = leerGrupos().find(g => norm(g) === norm(nombre));
+  if (ya) return ya;
+  guardarGrupos([...leerGrupos(), nombre]);
+  return nombre;
+}
+function pintarGrupos(todas) {
+  const grupos = leerGrupos();
+  if (grupoSel && !grupos.includes(grupoSel)) grupoSel = '';
+  const cont = $('grupos'); cont.innerHTML = '';
+  cont.hidden = !todas.length;
+  const chip = (txt, n, val) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(grupoSel === val));
+    b.append(txt); if (n != null) b.append(Object.assign(document.createElement('small'), { textContent: n }));
+    b.onclick = () => { grupoSel = val; pintarFavs(); };
+    cont.append(b);
+  };
+  chip('Todas', todas.length, '');
+  for (const g of grupos) chip(g, todas.filter(r => (r.grupos || []).includes(g)).length, g);
+  const mas = document.createElement('button'); mas.type = 'button'; mas.className = 'nuevoG'; mas.textContent = '+ Grupo';
+  mas.onclick = () => { const n = nuevoGrupo(prompt('Nombre del grupo nuevo (p. ej. Cenas rápidas, Postres, Navidad):') || ''); if (n) { grupoSel = n; pintarFavs(); aviso('Grupo creado: abre una receta y pulsa «Grupos» para meterla'); } };
+  cont.append(mas);
+  $('grupoAcc').hidden = !grupoSel;
+  if (grupoSel) cont.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function cambiarGrupoEnRecetas(viejo, nuevo) {
+  guardarFavs(leerFavs().map(r => r.grupos && r.grupos.includes(viejo) ? { ...r, grupos: [...new Set(r.grupos.flatMap(g => g === viejo ? (nuevo ? [nuevo] : []) : [g]))] } : r));
+}
+$('btnRenombrarGrupo').onclick = () => {
+  const viejo = grupoSel, nuevo = limpiarNombre(prompt('Nuevo nombre para «' + viejo + '»:', viejo) || '');
+  if (!nuevo || nuevo === viejo) return;
+  let g = []; try { g = JSON.parse(localStorage.getItem(CLAVE_GRUPOS)) || []; } catch { }
+  cambiarGrupoEnRecetas(viejo, nuevo);
+  guardarGrupos(g.map(x => x === viejo ? nuevo : x).concat(nuevo));
+  grupoSel = nuevo; pintarFavs();
+};
+$('btnBorrarGrupo').onclick = () => {
+  const g = grupoSel;
+  if (!confirm('¿Borrar el grupo «' + g + '»? Las recetas no se borran, siguen en «Todas».')) return;
+  let l = []; try { l = JSON.parse(localStorage.getItem(CLAVE_GRUPOS)) || []; } catch { }
+  cambiarGrupoEnRecetas(g, null);
+  guardarGrupos(l.filter(x => x !== g));
+  grupoSel = ''; pintarFavs(); aviso('Grupo borrado');
+};
+// enviar un grupo entero: un archivo con las recetas (con fotos) que el otro abre con «Recuperar copia»
+$('btnEnviarGrupo').onclick = async () => {
+  const g = grupoSel, recetas = leerFavs().filter(r => (r.grupos || []).includes(g));
+  if (!recetas.length) return aviso('Este grupo está vacío');
+  const nombre = 'Chup Chup - ' + g.replace(/[\\/:*?"<>|]/g, '') + '.json', texto = JSON.stringify(recetas);
+  try {
+    const f = new File([texto], nombre, { type: 'application/json' });
+    if (!esApp && navigator.canShare && navigator.canShare({ files: [f] })) {
+      await navigator.share({ files: [f], text: 'Recetas «' + g + '» de Chup Chup. Ábrelas en ' + WEB + ' → Mis recetas → Recuperar copia.' });
+      return;
+    }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  descargar(nombre, texto, 'application/json');
+  if (!esApp) aviso('Archivo guardado: mándalo por WhatsApp; se abre con «Recuperar copia»');
+};
+// hoja para elegir los grupos de la receta abierta
+function pintarHojaGrupos(marcados) {
+  const cont = $('hgLista'); cont.innerHTML = '';
+  const grupos = leerGrupos();
+  if (!grupos.length) { cont.append(Object.assign(document.createElement('p'), { textContent: 'Aún no tienes grupos. Crea el primero aquí abajo.' })); return; }
+  for (const g of grupos) {
+    const l = document.createElement('label'), c = Object.assign(document.createElement('input'), { type: 'checkbox', value: g, checked: marcados.has(g) });
+    l.append(c, g); cont.append(l);
+  }
+}
+$('btnGrupos').onclick = () => {
+  if (!R) return;
+  if (editando) salirEdicion();
+  pintarHojaGrupos(new Set(R.grupos || []));
+  $('hgNuevo').value = ''; $('hojaGrupos').hidden = false;
+};
+$('hgCrear').onclick = () => {
+  const n = nuevoGrupo($('hgNuevo').value);
+  if (!n) return $('hgNuevo').focus();
+  const marcados = new Set([...$('hgLista').querySelectorAll('input:checked')].map(c => c.value)); marcados.add(n);
+  pintarHojaGrupos(marcados); $('hgNuevo').value = '';
+};
+$('hgNuevo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('hgCrear').click(); } });
+$('hgListo').onclick = async () => {
+  if ($('hgNuevo').value.trim()) $('hgCrear').click();
+  R.grupos = [...$('hgLista').querySelectorAll('input:checked')].map(c => c.value);
+  $('hojaGrupos').hidden = true;
+  const yaGuardada = !!R.favId;
+  await guardarFav(true);
+  pintarBotonGrupos();
+  aviso(R.grupos.length ? 'En ' + R.grupos.join(', ') + (yaGuardada ? '' : ' (y guardada en Mis recetas)') : 'Fuera de todos los grupos');
+};
+function pintarBotonGrupos() {
+  const n = (R && R.grupos || []).length;
+  $('btnGrupos').classList.toggle('on', n > 0);
+  $('btnGrupos').querySelector('span').textContent = n === 1 ? R.grupos[0] : n ? n + ' grupos' : 'Grupos';
+}
+
+/* ---------- enviar una receta a un amigo ----------
+   Toda la receta va comprimida dentro del enlace (después de #r=): no se sube a ningún sitio.
+   Quien lo abre la ve en Chup Chup y la guarda con la estrella. */
+const WEB = location.protocol === 'https:' && /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://imagoza.github.io/recetas/';
+const aB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const deB64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function empaquetar(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (!window.CompressionStream) return 'j' + aB64(bytes);
+  const st = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return 'z' + aB64(new Uint8Array(await new Response(st).arrayBuffer()));
+}
+async function desempaquetar(t) {
+  const bytes = deB64(t.slice(1));
+  if (t[0] === 'j') return JSON.parse(new TextDecoder().decode(bytes));
+  const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(st).text());
+}
+// la foto no cabe en el enlace: se vuelve a sacar del vídeo
+async function fotoDeFuente(fuente) {
+  if (!fuente) return '';
+  if (esYouTube(fuente)) { const id = idYouTube(fuente); return id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : ''; }
+  try {
+    const j = await (await fetch('https://www.tikwm.com/api/?url=' + encodeURIComponent(fuente))).json();
+    return (j && j.data && (j.data.origin_cover || j.data.cover)) || '';
+  } catch { return ''; }
+}
+async function compartirTexto(texto, ok) {
+  if (esApp && window.Nativo.compartirTexto) { window.Nativo.compartirTexto(texto); return; }
+  try { if (navigator.share) { await navigator.share({ text: texto }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(texto); }
+  catch { const ta = Object.assign(document.createElement('textarea'), { value: texto }); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  aviso(ok);
+}
+$('btnEnviar').onclick = async () => {
+  if (!R) return;
+  if (editando) salirEdicion();
+  try {
+    const paq = await empaquetar({ v: 1, t: R.titulo, a: R.autor, i: R.ingr, p: R.pasos, n: R.notas || '', f: R.fuente || '', r: R.raciones, x: R.aprox ? 1 : 0 });
+    const enlace = WEB + '#r=' + paq;
+    const lineas = ['🍲 *' + (R.titulo || 'Receta') + '*'];
+    if (R.autor) lineas.push('Receta de ' + R.autor);
+    if (R.ingr.length) { lineas.push('', '*Ingredientes*' + (R.raciones ? ' (' + R.raciones + ' raciones)' : '')); R.ingr.forEach(t => lineas.push(t.startsWith('§') ? '_' + t.slice(1) + '_' : '• ' + t)); }
+    if (R.pasos.length) { lineas.push('', '*Cómo se hace*'); let n = 0; R.pasos.forEach(t => lineas.push(t.startsWith('§') ? '_' + t.slice(1) + '_' : (++n) + '. ' + t)); }
+    if (R.notas) lineas.push('', '*Notas*', R.notas);
+    if (enlaceVideo(R.fuente)) lineas.push('', '▶ Vídeo: ' + enlaceVideo(R.fuente));
+    lineas.push('', '📲 Guárdala en Chup Chup: ' + enlace);
+    await compartirTexto(lineas.join('\n'), 'Receta copiada: pégala en WhatsApp');
+  } catch (e) { aviso('No se pudo preparar el envío: ' + e.message); }
+};
+async function recibirReceta(paq) {
+  let d;
+  try { d = await desempaquetar(paq); if (!d || !Array.isArray(d.i)) throw 0; }
+  catch { aviso('El enlace de la receta está cortado o mal copiado'); return; }
+  const r = { titulo: d.t || 'Receta', autor: d.a || '', foto: '', ingr: d.i, pasos: d.p || [], notas: d.n || '', fuente: d.f || '', raciones: d.r || 4, aprox: !!d.x, favId: null };
+  const previa = leerFavs().find(x => (r.fuente && x.fuente === r.fuente) || (norm(x.titulo || '') === norm(r.titulo) && (x.ingr || []).join('|') === r.ingr.join('|')));
+  if (previa) { r.favId = previa.id; r.foto = previa.foto; r.grupos = previa.grupos; }
+  fotosVideo = []; info = null;
+  abrirReceta(r, null);
+  aviso(previa ? 'Esta receta ya la tenías en Mis recetas' : 'Receta recibida: pulsa «Guardar» para quedártela');
+  if (!r.foto) { const f = await fotoDeFuente(r.fuente); if (f && R === r) { r.foto = f; pintarReceta(); } }
+}
+
+/* ---------- llegar desde «Compartir» (Android instalada o Atajo del iPhone): ?url=… ---------- */
+function leerEntradaCompartida() {
+  const q = new URLSearchParams(location.search);
+  const entrada = ['url', 'text', 'title'].map(k => q.get(k)).filter(Boolean).join(' ');
+  if (!entrada) return false;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const mr = entrada.match(/#r=([\w-]+)/);
+  if (mr) { recibirReceta(mr[1]); return true; }
+  const m = entrada.match(RX_TT) || entrada.match(RX_YT);
+  if (!m) { aviso('Lo compartido no trae un enlace de TikTok ni de YouTube'); return true; }
+  ir('nueva');
+  $('link').value = m[0]; $('link').dispatchEvent(new Event('input'));
+  if (!$('btnGo').disabled) $('btnGo').click();
+  return true;
+}
+
+/* ---------- instalar como app en Android (así sale en «Compartir») ---------- */
+function mostrarInstalar() {
+  if (!window.__bip) return;
+  $('btnInstalar').hidden = false;
+  $('ayudaCompartir').open = true;
+}
+document.addEventListener('bip', mostrarInstalar);
+$('btnInstalar').onclick = async () => {
+  const e = window.__bip; if (!e) return;
+  e.prompt();
+  try { const r = await e.userChoice; if (r.outcome === 'accepted') { $('btnInstalar').hidden = true; aviso('Instalada: ya sale en «Compartir»'); } } catch { }
+  window.__bip = null;
+};
+window.addEventListener('appinstalled', () => { $('btnInstalar').hidden = true; });
+const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (instalada && /android/i.test(navigator.userAgent)) $('ayudaAndroid').hidden = true;
+if (esApp || conServidor) $('ayudaCompartir').hidden = true;
+if (!/android/i.test(navigator.userAgent) && /iphone|ipad|ipod|macintosh/i.test(navigator.userAgent) && 'ontouchend' in document) $('ayudaAndroid').hidden = true;
+if (!esApp && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+
+/* ---------- receta desde fotos (libro, revista, nota, captura) ---------- */
+function reducirImagen(file, max) {
+  return new Promise((ok, mal) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) });
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); mal(new Error('no se puede abrir esa imagen')); };
+    img.src = u;
+  });
+}
+// En un libro las frases largas siguen en la línea de abajo: se vuelven a unir
+function unirTexto(lineas) {
+  const out = [];
+  for (const l of lineas) {
+    const prev = out[out.length - 1];
+    if (prev && /\p{L}-$/u.test(prev) && /^\p{Ll}/u.test(l)) out[out.length - 1] = prev.slice(0, -1) + l;
+    else if (prev && prev.length >= 28 && !/[.:!?;]$/.test(prev) && (/^[\p{Ll}(,]/u.test(l) || /\s(?:y|o|de|del|la|el|con|en|a|al|los|las|un|una|hasta|que|para|por)$/i.test(prev))) out[out.length - 1] = prev + ' ' + l;
+    else out.push(l);
+  }
+  return out;
+}
+async function recetaDeFotos(fotos) {
+  fotos = fotos.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|gif|bmp)$/i.test(f.name));
+  if (!fotos.length) return aviso('Eso no es una foto');
+  ir('nueva');
+  try {
+    if (!window.Tesseract) throw new Error('el lector de texto no ha cargado (¿sin conexión?)');
+    setEstado('Preparando el lector de texto…', null);
+    const worker = await Tesseract.createWorker(['spa', 'eng'], 1, {
+      logger: m => { if (m.status && m.status.includes('traineddata')) setEstado('Descargando el lector de texto (solo la primera vez)…', m.progress); }
+    });
+    const lineas = []; let foto = '';
+    for (let i = 0; i < fotos.length; i++) {
+      setEstado(fotos.length > 1 ? `Leyendo la foto ${i + 1} de ${fotos.length}…` : 'Leyendo la foto…', i / fotos.length);
+      const c = await reducirImagen(fotos[i], 2200);
+      if (!i) { const k = Math.min(1, 480 / c.width), p = Object.assign(document.createElement('canvas'), { width: Math.round(c.width * k), height: Math.round(c.height * k) }); p.getContext('2d').drawImage(c, 0, 0, p.width, p.height); foto = p.toDataURL('image/jpeg', 0.78); }
+      const { data } = await worker.recognize(c);
+      lineas.push(...(data.lines || []).filter(l => l.confidence >= 45)
+        .map(l => l.text.replace(/[|_~«»]/g, ' ').replace(/\s+/g, ' ').trim()).filter(l => /\p{L}{2}/u.test(l)));
+    }
+    await worker.terminate();
+    const bloques = unirTexto(lineas), texto = bloques.join('\n');
+    const r = montar(texto, bloques, '');
+    const titulo = r.titulo || (bloques.find(l => l.length >= 4 && l.length <= 60 && !/\d/.test(l)) || 'Receta');
+    const rac = racionesDe(texto);
+    fotosVideo = [];
+    setEstado('', null);
+    const nueva = { titulo, autor: '', foto, ingr: r.ingr, pasos: r.pasos, notas: '', fuente: '', raciones: rac.n, aprox: rac.aprox, favId: null };
+    aviso(r.ingr.length + r.pasos.length ? 'Receta leída: revísala y corrige con «Editar»' : 'No he sacado la receta de la foto: prueba más recta y con más luz');
+    abrirReceta(nueva, { desc: texto, ocr: '', voz: '' });
+  } catch (e) { setEstado('Error: ' + (e.message || e), 0); }
+}
+$('dropFoto').onclick = () => $('fileFoto').click();
+$('fileFoto').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) recetaDeFotos(fs); };
+$('dropFoto').ondragover = e => { e.preventDefault(); $('dropFoto').classList.add('over'); };
+$('dropFoto').ondragleave = () => $('dropFoto').classList.remove('over');
+$('dropFoto').ondrop = e => { e.preventDefault(); $('dropFoto').classList.remove('over'); recetaDeFotos([...e.dataTransfer.files]); };
+
 /* ---------- arranque ---------- */
 mostrarVista();
 contarCompra();
+mostrarInstalar();
+const llegoCompartido = !esApp && leerEntradaCompartida();
 // si el móvil recargó la página mientras estabas en cobalt, se retoma donde estaba
-if (!esApp && !conServidor) {
+if (!esApp && !conServidor && !llegoCompartido) {
   try {
     const p = JSON.parse(localStorage.getItem(CLAVE_PEND));
     if (p && p.link && Date.now() - p.ts < 3600e3) {
